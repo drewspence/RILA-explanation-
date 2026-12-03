@@ -32,6 +32,9 @@ export function validateProductTerms(terms: RilaProductTerms) {
   if (terms.upside.kind === "participation")
     range("Participation", terms.upside.participationRate, 0);
   if (terms.upside.kind === "trigger") {
+    if (!["nonNegative", "withinBuffer"].includes(terms.upside.condition)) {
+      throw new RangeError("Unknown trigger condition.");
+    }
     range("Trigger", terms.upside.rate, 0);
     if (
       terms.upside.condition === "withinBuffer" &&
@@ -102,7 +105,9 @@ export function calculateEducationalOutcome(
   )
     rilaReturn = terms.upside.rate;
   // Normalize floating point residue for display and exact zero boundaries.
-  rilaReturn = Math.round(rilaReturn * 1e12) / 1e12;
+  if (Math.abs(rilaReturn) < Number.MAX_SAFE_INTEGER / 1e12) {
+    rilaReturn = Math.round(rilaReturn * 1e12) / 1e12;
+  }
   const index = calculateDollarReturn(investment, indexReturn);
   const rila = calculateDollarReturn(investment, rilaReturn);
   const marketLoss = Math.max(0, -indexReturn);
@@ -115,7 +120,7 @@ export function calculateEducationalOutcome(
       : Math.max(0, indexReturn);
   const capReductionRate =
     terms.upside.kind === "cap" && indexReturn > 0
-      ? Math.max(0, upsideBeforeCap - rilaReturn)
+      ? Math.max(0, upsideBeforeCap - terms.upside.cap)
       : 0;
   const participationAdjustmentRate =
     indexReturn > 0 && terms.upside.kind !== "trigger"
@@ -167,5 +172,5 @@ export function explainOutcome(terms: RilaProductTerms, o: EducationalOutcome) {
   return `The index gained ${pct(r)}. Your credited return is ${pct(o.rilaReturn)}${terms.upside.kind === "cap" && r === terms.upside.cap ? ", exactly at the cap" : ""}.`;
 }
 export function outcomeAccessibleSummary(o: EducationalOutcome) {
-  return `Index return ${pct(o.indexReturn)}. RILA return ${pct(o.rilaReturn)}. Ending value ${currency(o.rilaEndingValue)}. Absorbed loss ${currency(o.absorbedDollars)}. Your loss ${currency(o.investorLossDollars)}.`;
+  return `Index return ${pct(o.indexReturn)}. RILA return ${pct(o.rilaReturn)}. Ending value ${currency(o.rilaEndingValue)}. Index loss mitigated ${currency(o.absorbedDollars)}. Your loss ${currency(o.investorLossDollars)}.`;
 }

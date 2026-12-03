@@ -1,55 +1,33 @@
-# RILA educational experience
+# RILA education and illustration notes
 
-## Information architecture and flow
+## Starting point and audit
 
-1. One-sentence explanation: loss protection has a boundary and applies at the end of a term.
-2. Interactive slider: -50% to +50% cumulative index price return, plus numeric entry in 0.01 percentage-point increments.
-3. Vertical return graph: index and RILA bars share a zero line and scale. Buffer/floor and cap boundaries are labeled; a hatched extension shows absorbed index loss. The percentage and dollar breakdown explains the selected scenario.
-4. Outcome comparison: hypothetical index exposure versus the RILA, using the same starting investment and timeframe.
-5. Stress tests: clickable scenario rows, including -40% and -50% declines.
-6. Tradeoff: what is protected, remaining risks, and the selected upside rule.
-7. Expandable advisor comparisons and disclosures.
+The baseline was production revision `0decdc2`, including the shared-zero vertical comparison from PR #15. The existing slider, keyboard-editable market field, proportional bars, buffer stress cases and separate advisor toggle were useful for live teaching. Earlier PRs showed the pitfalls of dense payoff charts and an oversized advisor surface.
 
-The initial scenario is -18%, a 10% buffer, 15% cap, 100% participation, $100,000, and a 12-month term. The visual shows $10,000 absorbed and $8,000 investor loss before asking clients to explore a positive return. Presentation mode removes settings, stress tables, and secondary sections while retaining the slider, presets, essential outcomes, and disclosures. Escape exits presentation mode.
+The baseline opened at a −18% index return. Its capped and dual-trigger comparison presets both used a 10% buffer, so each showed −8%. Terms copy already existed for the seven strategies, but the live comparison omitted it. The comparison also drew each strategy on a separate vertical extent and connected sampled trigger values across discontinuities. The main engine already separated participation and cap math. Its visual omitted participation when the selected upside included a cap, omitted a credit in the decline breakdown when a trigger paid, and used buffer language for floors. The stress rows used upward arrows regardless of direction. There was a simplified presentation toggle, with no lesson progression or reset.
 
-## Visual system
+## Design
 
-Warm neutral canvas, dark ink, restrained green, generous space, vertical comparison bars, and large tabular numbers. Index returns use navy, positive RILA returns use green, and negative RILA returns use red. Absorbed loss uses a green hatched extension. The horizontal buffer line marks an index-loss threshold; the cap marks a credited-return limit. Both bars share the same zero line and scale. The scale stays stable while the slider moves and expands when current product terms permit returns above 50%. Zero returns have zero-height bars. Height and position transitions obey reduced-motion preferences.
+The first screen pairs a single market control and a proportional chart with large, aligned outcomes. Loss and protection details live directly below the plot. The top-level illustrations share the advisor's market scenario outside the presentation. Compare uses a matched starting value and period for both alternatives. The portfolio has its own investment amount and strategy terms. The presentation loads each lesson's hypothetical assumptions and leaves the advisor's existing exploration intact on exit.
 
-## Calculation and product architecture
+The type-led approach borrows hierarchy and restraint from Linear, Stripe Sessions and Pitch, and editorial pacing from the HarbourVest and UC Investments annual reports. The local logo is the official wordmark from the SCA website. Baskervville and Source Sans 3 are distributed under their accompanying Open Font Licenses.
 
-`types/product.ts` defines explicit protection and upside discriminated unions, index return basis, crediting period, source metadata, and descriptive contract details. `lib/products/index.ts` supplies hypothetical defaults and adapts existing strategy definitions. Carrier-specific verified terms can supply the same model; the UI does not infer a rule from an unrelated default.
+## Calculation architecture
 
-`lib/calculations/education.ts` contains validation and pure functions for buffers, caps, participation and dollar outcomes. Results expose absorbed loss, investor loss, upside before cap, cap reduction, participation adjustment, both ending values, and one shared explanation. `engine.ts` routes the legacy comparison view through this engine.
+- `lib/calculations/education.ts` evaluates the explicit terms in `types/product.ts`. A buffer offsets the first part of a decline. A floor allows the decline through up to the selected loss limit.
+- Positive index performance is multiplied by participation before a cap is applied. For example, a 30% index gain at 80% participation produces 24% before a 15% cap. The participation reduction is 6 percentage points and the cap reduction is 9 percentage points.
+- The standard trigger activates at a flat or positive index return. The within-buffer variant activates at or above its inclusive buffer threshold. These are different rules available as separate illustrations. A trigger credit earned in a down market is separate from any index loss offset.
+- The seven established strategies map to the shared terms engine. The baseline performance-cap illustration uses a 15% cap. Explicit 12% fixtures in generic cap tests and the distinct Guard default exercise other cap values.
+- `lib/calculations/decisionSupport.ts` builds comparison intervals using the engine and exact rule boundaries. It renders trigger jumps using separate line segments and open and filled markers. The current outcome is always evaluated directly at the selected index return.
+- The portfolio sums the ending value of the two sleeves. Its return is their weighted sum. At a −25% index return, $300,000 of index exposure ends at $225,000 and $200,000 of 10%-buffer RILA exposure ends at $170,000. The resulting $395,000 is $20,000 above the $375,000 index-only reference. At +25% with a 15% cap, the same mix ends at $605,000, $20,000 below the $625,000 index-only reference.
+- Annualized rates use the equivalent compounded growth rate. Cumulative returns apply over the full crediting period. The dashboard rounds displayed dollar values to whole dollars while calculations retain precision.
 
-For a simple buffer and capped-participation strategy:
+## Assumptions and firm review
 
-- Negative index return r: RILA = min(0, r + buffer).
-- Non-negative index return r: RILA = min(r × participation, cap).
-- Absorbed downside = max(0, -r) - max(0, -RILA).
-- Ending value = investment × (1 + return).
+Timing illustrates start, interim, end-of-term and renewal rules without estimating interim withdrawals. Actual contract terms are needed to determine interim adjustments, any surrender charge and withdrawal proceeds. The engine illustrates one term and defers multi-term modeling to keep the live discussion focused and avoid implying known future renewal terms.
 
-A floor limits the negative credited return to the selected negative floor. A trigger pays its fixed rate when its condition is satisfied. Trigger gains are separate from absorbed losses. The cap is applied after positive participation in this hypothetical model. A real contract may specify different sequencing or crediting methods and requires a separately verified calculation rule.
+Dollar amounts are illustrative and gross of fees, taxes, dividends, expenses or withdrawal effects. The benchmark is an index price return. Presets save terms in browser storage and do not save investment amounts, allocations or market scenarios. Carrier entries require manual entry of a source, date and applicable provisions. Contract rates and product availability must be verified against the applicable contract and current materials. Changes to a loaded contract's terms remove the carrier attribution on the edited illustration.
 
-All returns are cumulative over the selected term, not annualized. Changing the term does not compound a one-year return or infer a carrier cap. Fees, dividends, taxes, withdrawals, surrender charges, interim valuations, and renewals are not modeled.
+Review client-facing disclosure and sales-use wording with the firm or supervising broker-dealer, including index presentation, risk and upside balance, fees, surrender and interim provisions, insurer claims-paying ability, and any use of advisor-entered carrier terms. The demo is an educational illustration.
 
-## Components
-
-- MarketControl: range slider, precise entry, accessible value text, presets.
-- ReturnComparisonChart: vertical index/RILA bars, shared baseline, stable scale, labeled contract boundaries and absorbed-loss extension.
-- BufferVisual: return graph, percentage/dollar breakdown and live explanation.
-- OutcomeComparison: percentage and dollar outcomes for identical assumptions.
-- AdvisorSettings: validated terms and 10/15/20/30% buffer shortcuts.
-- ScenarioTable: current-term stress outcomes and scenario selection.
-- NumberField: invalid drafts remain visible with inline error; the last valid model value persists.
-- Disclosures: visible essential qualification and expandable source-linked details.
-
-## Verification and acceptance
-
-Unit regressions cover flat returns, buffer boundary, 0.01 percentage point beyond buffer, cap boundary, beyond cap, -50% and -100% declines, floors, triggers, participation, combined cap/participation, invalid input and gains above 200%. Legacy strategies retain their valid payoffs. Playwright flows cover desktop, tablet and mobile interactions, keyboard input, presentation, validation, strategy switching, disclosure, horizontal overflow, zero-height returns and physically proportional bar/absorption geometry.
-
-Before merging, ask a client unfamiliar with RILAs to use the slider for 20 seconds and explain which losses reach their account, when the protection applies, and which upside rule changes their return. This usability criterion requires human review; automated tests cannot establish comprehension.
-
-## Sources and product limits
-
-SEC Investor.gov [RILA glossary](https://www.investor.gov/introduction-investing/investing-basics/glossary/registered-index-linked-annuity-rila) and [indexed annuities bulletin](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/updated-investor-bulletin-indexed-annuities) support the explanatory assumptions. This application is educational, not a recommendation or a product quote.
+[SEC Investor.gov RILA overview](https://www.investor.gov/introduction-investing/investing-basics/glossary/registered-index-linked-annuity-rila) · [SEC indexed annuity bulletin](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/updated-investor-bulletin-indexed-annuities) · [Spence, Cassidy & Associates](https://www.scaaz.com/)

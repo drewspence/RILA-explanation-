@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { currency } from "@/lib/formatters";
+
 /** Retain invalid edits without committing them to the financial model. */
 export function NumberField({
   label,
@@ -21,12 +23,21 @@ export function NumberField({
   testId?: string;
 }) {
   const id = useId();
-  const [draft, setDraft] = useState(String(value));
+  const money = suffix === "USD";
+  const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const lastSubmitted = useRef(value);
   useEffect(() => {
-    setDraft(String(value));
-    setError("");
+    if (lastSubmitted.current !== value) {
+      lastSubmitted.current = value;
+      setDraft(null);
+      setError("");
+    }
   }, [value]);
+
+  const display = money
+    ? currency(value, Number.isInteger(value))
+    : String(Number(value.toFixed(10)));
   return (
     <div className="number-field">
       <label htmlFor={id}>{label}</label>
@@ -34,35 +45,44 @@ export function NumberField({
         <input
           id={id}
           data-testid={testId}
-          type="number"
+          type={money ? "text" : "number"}
           inputMode="decimal"
-          value={draft}
+          value={draft ?? display}
           min={min}
           max={max}
           step={step}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
+          onBlur={() => {
+            if (!error) setDraft(null);
+          }}
           onChange={(e) => {
             const text = e.target.value;
             setDraft(text);
-            const next = Number(text);
+            const numeric = money
+              ? text.trim().replace(/^\$/, "").replaceAll(",", "")
+              : text;
+            const next = Number(numeric);
+            const units = next / step;
             if (
-              text === "" ||
+              numeric === "" ||
+              (money && !/^-?\d*(\.\d{0,2})?$/.test(numeric)) ||
               !Number.isFinite(next) ||
               next < min ||
               next > max ||
-              (step === 1 && !Number.isInteger(next))
+              (!money && Math.abs(units - Math.round(units)) > 1e-8)
             ) {
               setError(
-                `Enter ${step === 1 ? "a whole number" : "a value"} from ${min} to ${max}. The last valid value is still shown in the results.`,
+                `Enter ${step === 1 ? "a whole number" : "a value with up to two decimal places"} from ${min} to ${max}. The last valid value is still shown in the results.`,
               );
               return;
             }
             setError("");
+            lastSubmitted.current = next;
             onChange(next);
           }}
         />
-        {suffix && <span>{suffix}</span>}
+        {suffix && !money && <span>{suffix}</span>}
       </div>
       {error && (
         <p id={`${id}-error`} className="field-error" role="alert">

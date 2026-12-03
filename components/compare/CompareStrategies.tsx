@@ -1,185 +1,250 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { NumberField } from "@/components/education/NumberField";
-import { compareStrategyOutcomes, visibleInputKeys } from "@/lib/calculations/engine";
-import { buildPayoffData } from "@/lib/calculations/engine";
-import { currency, pct, uiPercentToDecimal } from "@/lib/formatters";
-import { strategyById, strategyConfigs } from "@/lib/strategyConfigs";
-import { StrategyId, StrategyInputs } from "@/types/strategy";
-
-const defaults = {
-  a: { strategyId: "performanceCap" as StrategyId, inputs: { ...strategyById.performanceCap.defaults } },
-  b: { strategyId: "dualPrecision" as StrategyId, inputs: { ...strategyById.dualPrecision.defaults } }
-};
+import { useMemo } from "react";
+import { calculateEducationalOutcome } from "@/lib/calculations/education";
+import {
+  comparePayoffs,
+  marketDomain,
+} from "@/lib/calculations/decisionSupport";
+import { currency, pct, signedCurrency, signedPct } from "@/lib/formatters";
+import { strategyConfigs } from "@/lib/strategyConfigs";
+import { MarketControl } from "@/components/education/MarketControl";
+import { StrategyPicker } from "@/components/education/StrategyPicker";
+import {
+  termLength,
+  protectionLabel,
+  upsideLabel,
+  ContextualTerms,
+} from "@/components/education/TermsSummary";
+import { PayoffComparison } from "@/components/charts/PayoffComparison";
+import { TermReturns } from "@/components/education/TermReturns";
+import type { RilaProductTerms } from "@/types/product";
 
 export function CompareStrategies({
-  startingPremium,
-  marketReturn,
-  setMarketReturn,
-  roundToDollar
+  investment,
+  market,
+  onMarket,
+  terms,
+  onTerms,
+  advisor = false,
 }: {
-  startingPremium: number;
-  marketReturn: number;
-  setMarketReturn: (value: number) => void;
-  roundToDollar: boolean;
+  investment: number;
+  market: number;
+  onMarket: (value: number) => void;
+  terms: [RilaProductTerms, RilaProductTerms];
+  onTerms: (terms: [RilaProductTerms, RilaProductTerms]) => void;
+  advisor?: boolean;
 }) {
-  const [aStrategy, setAStrategy] = useState<StrategyId>(defaults.a.strategyId);
-  const [bStrategy, setBStrategy] = useState<StrategyId>(defaults.b.strategyId);
-  const [aInputs, setAInputs] = useState<StrategyInputs>(defaults.a.inputs);
-  const [bInputs, setBInputs] = useState<StrategyInputs>(defaults.b.inputs);
-
-  const aConfig = strategyById[aStrategy];
-  const bConfig = strategyById[bStrategy];
-
-  const comparison = useMemo(
-    () =>
-      compareStrategyOutcomes({
-        strategyA: aConfig,
-        strategyB: bConfig,
-        inputsA: aInputs,
-        inputsB: bInputs,
-        marketReturn,
-        startingPremium
-      }),
-    [aConfig, bConfig, aInputs, bInputs, marketReturn, startingPremium]
+  const [a, b] = terms;
+  const results = [
+    calculateEducationalOutcome(a, market, investment),
+    calculateEducationalOutcome(b, market, investment),
+  ];
+  const [first, second] = results;
+  const profile = useMemo(
+    () => comparePayoffs(a, b, marketDomain.min, marketDomain.max),
+    [a, b],
   );
+  const difference = first.rilaReturn - second.rilaReturn;
+  const tied = Math.abs(difference) < 1e-10;
+  const tieExplanation =
+    market < 0 &&
+    first.rilaReturn === 0 &&
+    a.protection.kind === "buffer" &&
+    b.protection.kind === "buffer"
+      ? "The decline fits within both buffers."
+      : market === 0 && first.rilaReturn === 0
+        ? "The index finished flat and neither strategy credits a gain at that level."
+        : market > 0 && first.rilaReturn === market
+          ? "Both strategies credit the full index gain at this level."
+          : "At this index return, both sets of crediting rules lead to the same result. Move the slider to see where the payoffs diverge.";
+  const delta = Math.abs(first.rilaEndingValue - second.rilaEndingValue);
 
   return (
-    <section className="space-y-6">
-      <header className="rounded-[24px] border border-slate-200 bg-white px-6 py-5 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Compare Strategies</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">Side-by-side strategy behavior</h2>
-        <div className="mt-4 grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 lg:grid-cols-[1fr_1fr_1.4fr]">
-          <Assumption label="Market assumption" value={pct(marketReturn)} />
-          <Assumption label="Starting premium" value={currency(startingPremium, roundToDollar)} />
-          <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Synchronized market slider
-            <input type="range" min={-0.5} max={0.5} step={0.0001} value={marketReturn} onChange={(e) => setMarketReturn(Number(e.target.value))} className="mt-3 w-full accent-slate-700" />
-            <div className="mt-1 flex justify-between text-[11px] font-normal text-slate-500"><span>-50%</span><span>0%</span><span>+50%</span></div>
-          </label>
-        </div>
-      </header>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <StrategyPanel title="Strategy A" strategy={aStrategy} setStrategy={setAStrategy} inputs={aInputs} setInputs={setAInputs} result={comparison.a} roundToDollar={roundToDollar} marketReturn={marketReturn} />
-        <StrategyPanel title="Strategy B" strategy={bStrategy} setStrategy={setBStrategy} inputs={bInputs} setInputs={setBInputs} result={comparison.b} roundToDollar={roundToDollar} marketReturn={marketReturn} />
+    <section
+      className="feature-panel compare-panel"
+      aria-label="Strategy comparison"
+    >
+      <div className="feature-meta">
+        <span>{currency(investment, true)} per illustration</span>
+        <span>{termLength(a.creditingPeriodMonths)} · cumulative returns</span>
       </div>
-
-      <div className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="grid gap-3 md:grid-cols-3">
-          <Delta label="Credited return delta (B-A)" value={pct(comparison.creditedDifference)} />
-          <Delta label="Ending value delta (B-A)" value={currency(comparison.endingValueDifference, roundToDollar)} />
-          <Delta label="Downside behavior" value={strategyById[bStrategy].protectionType === strategyById[aStrategy].protectionType ? "Similar profile" : `${strategyById[bStrategy].protectionType} vs ${strategyById[aStrategy].protectionType}`} />
-        </div>
+      <MarketControl value={market} onChange={onMarket} compact />
+      <div className="data-table-wrap">
+        <table data-testid="payoff-table" className="data-table compare-table">
+          <caption className="sr-only">
+            Matched hypothetical outcomes versus the index
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">End-of-term outcome</th>
+              <th scope="col" className="index-heading">
+                Index reference
+              </th>
+              <th scope="col" className="a-heading">
+                Strategy A
+              </th>
+              <th scope="col" className="b-heading">
+                Strategy B
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Return</th>
+              <td>{signedPct(market)}</td>
+              {results.map((o, i) => (
+                <td key={i}>{signedPct(o.rilaReturn)}</td>
+              ))}
+            </tr>
+            <tr className="value-row">
+              <th scope="row">Ending value</th>
+              <td>{currency(first.indexEndingValue, true)}</td>
+              {results.map((o, i) => (
+                <td key={i}>{currency(o.rilaEndingValue, true)}</td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Index loss mitigated</th>
+              <td>—</td>
+              {results.map((o, i) => (
+                <td key={i}>{currency(o.absorbedDollars, true)}</td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Index gains forgone</th>
+              <td>—</td>
+              {results.map((o, i) => (
+                <td key={i}>
+                  {currency(
+                    investment *
+                      Math.max(
+                        0,
+                        Math.max(0, market) - Math.max(0, o.rilaReturn),
+                      ),
+                    true,
+                  )}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">Value vs. index</th>
+              <td>—</td>
+              {results.map((o, i) => (
+                <td key={i}>
+                  {signedCurrency(o.rilaEndingValue - o.indexEndingValue)}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p
+        className="comparison-verdict"
+        data-testid="strategy-summary"
+        aria-live="polite"
+      >
+        {tied ? (
+          <>
+            <strong>Same credited return here.</strong> {tieExplanation}
+          </>
+        ) : (
+          <>
+            <strong>
+              Strategy {difference > 0 ? "A" : "B"} credits{" "}
+              {pct(Math.abs(difference)).replace("%", "")} percentage points
+              more here.
+            </strong>{" "}
+            That’s {currency(delta, true)} in ending value on this illustration.
+          </>
+        )}
+      </p>
+      <div className="strategy-pair">
+        {terms.map((term, i) => {
+          const name = i === 0 ? "Strategy A" : "Strategy B";
+          const config = strategyConfigs.find(({ id }) => id === term.id);
+          return (
+            <article
+              key={name}
+              className={i === 0 ? "strategy-a" : "strategy-b"}
+            >
+              <h2>{name}</h2>
+              <p className="strategy-terms">
+                {protectionLabel(term)} · {upsideLabel(term)}
+              </p>
+              <p>{results[i].explanation}</p>
+              <details className="reading-details" open={advisor || undefined}>
+                <summary>About {name.toLowerCase()} &amp; terms</summary>
+                {config && (
+                  <dl className="definition-list">
+                    <div>
+                      <dt>How it works</dt>
+                      <dd>{config.description}</dd>
+                    </div>
+                    <div>
+                      <dt>Where it can help</dt>
+                      <dd>{config.strongestWhen}</dd>
+                    </div>
+                    <div>
+                      <dt>Trade-off</dt>
+                      <dd>{config.tradeoff}</dd>
+                    </div>
+                  </dl>
+                )}
+                <StrategyPicker
+                  label={`${name} structure`}
+                  terms={term}
+                  onChange={(value) =>
+                    onTerms(i === 0 ? [value, b] : [a, value])
+                  }
+                />
+              </details>
+            </article>
+          );
+        })}
+      </div>
+      <details className="reading-details payoff-details">
+        <summary>View payoff across market outcomes</summary>
+        <PayoffComparison
+          profile={profile}
+          market={market}
+          a={first}
+          b={second}
+        />
+        <h3>Which strategy credits more between these points?</h3>
+        <ul className="payoff-ranges">
+          {profile.regions.map(({ from, to, leader }) => (
+            <li key={`${from}:${to}`}>
+              <span>
+                {pct(from)} to {pct(to)}
+              </span>
+              <strong>
+                {leader === "Equal" ? "Equal credit" : `Strategy ${leader}`}
+              </strong>
+            </li>
+          ))}
+        </ul>
+        <p className="comparison-note">
+          Ranges describe the space between endpoints. Use the slider for the
+          exact result at a boundary. At a trigger jump, the filled point shows
+          the actual credit and the open point shows the nearby limit.
+        </p>
+      </details>
+      <div className="feature-footnote">
+        <p>
+          Hypothetical index price returns exclude dividends. All results
+          exclude fees, expenses, taxes and withdrawals. Dollar figures are
+          rounded to whole dollars.
+        </p>
+        <ContextualTerms terms={a} />
+        <TermReturns
+          months={a.creditingPeriodMonths}
+          index={market}
+          credited={first.rilaReturn}
+          label="Strategy A"
+          second={{ label: "Strategy B", rate: second.rilaReturn }}
+        />
       </div>
     </section>
-  );
-}
-
-function StrategyPanel({
-  title,
-  strategy,
-  setStrategy,
-  inputs,
-  setInputs,
-  result,
-  roundToDollar,
-  marketReturn
-}: {
-  title: string;
-  strategy: StrategyId;
-  setStrategy: (id: StrategyId) => void;
-  inputs: StrategyInputs;
-  setInputs: (inputs: StrategyInputs) => void;
-  result: { creditedReturn: number; dollarChange: number; endingValue: number; explanation: string };
-  roundToDollar: boolean;
-  marketReturn: number;
-}) {
-  const keys = visibleInputKeys(strategy);
-  const config = strategyById[strategy];
-  const data = buildPayoffData(config, inputs);
-  const activeCredited = config.calculate(marketReturn, inputs);
-
-  return (
-    <article className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{title}</p>
-      <select aria-label={`${title} structure`} className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm" value={strategy} onChange={(e) => { const id = e.target.value as StrategyId; setStrategy(id); setInputs({ ...strategyById[id].defaults }); }}>
-        {strategyConfigs.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-      </select>
-
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {keys.includes("buffer") && <Term label="Buffer" value={(inputs.buffer ?? 0) * 100} onChange={(v) => setInputs({ ...inputs, buffer: uiPercentToDecimal(v) })} min={0} max={40} />}
-        {keys.includes("cap") && <Term label="Cap" value={(inputs.cap ?? 0) * 100} onChange={(v) => setInputs({ ...inputs, cap: uiPercentToDecimal(v) })} min={0} max={50} />}
-        {keys.includes("floor") && <Term label="Floor" value={(inputs.floor ?? 0) * 100} onChange={(v) => setInputs({ ...inputs, floor: uiPercentToDecimal(v) })} min={-40} max={0} />}
-        {keys.includes("triggerRate") && <Term label="Trigger" value={(inputs.triggerRate ?? 0) * 100} onChange={(v) => setInputs({ ...inputs, triggerRate: uiPercentToDecimal(v) })} min={0} max={20} />}
-        {keys.includes("participationRate") && <Term label="Participation" value={(inputs.participationRate ?? 0) * 100} onChange={(v) => setInputs({ ...inputs, participationRate: uiPercentToDecimal(v) })} min={0} max={200} />}
-      </div>
-
-      <MiniPayoff data={data} marketReturn={marketReturn} activeCredited={activeCredited} />
-
-      <div className="mt-3 grid gap-2 text-sm">
-        <Stat label="Credited return" value={pct(result.creditedReturn)} />
-        <Stat label="Ending value" value={currency(result.endingValue, roundToDollar)} />
-        <Stat label="Dollar change" value={currency(result.dollarChange, roundToDollar)} />
-      </div>
-      <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">{result.explanation}</p>
-    </article>
-  );
-}
-
-function MiniPayoff({ data, marketReturn, activeCredited }: { data: Array<{ market: number; credited: number }>; marketReturn: number; activeCredited: number }) {
-  const width = 320;
-  const height = 132;
-  const xMin = -0.5;
-  const xMax = 0.5;
-  const yMin = Math.min(-0.5, ...data.map(p => p.credited));
-  const yMax = Math.max(0.5, ...data.map(p => p.credited));
-  const x = (value: number) => ((value - xMin) / (xMax - xMin)) * width;
-  const y = (value: number) => height - ((value - yMin) / (yMax - yMin)) * height;
-  const path = data.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.market)},${y(p.credited)}`).join(" ");
-
-  return (
-    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <svg role="img" aria-label="Credited return as a function of index return. The active result is described below." viewBox={`0 0 ${width} ${height}`} className="h-28 w-full">
-        <rect x={0} y={0} width={width} height={height} fill="#f8fafc" />
-        <line x1={0} y1={y(0)} x2={width} y2={y(0)} stroke="#94a3b8" strokeDasharray="4 4" />
-        <line x1={x(0)} y1={0} x2={x(0)} y2={height} stroke="#94a3b8" strokeDasharray="4 4" />
-        <path d={path} stroke="#0f172a" strokeWidth={2.5} fill="none" />
-        <circle cx={x(marketReturn)} cy={y(activeCredited)} r={4.5} fill="#0f172a" stroke="#fff" strokeWidth={2} />
-      </svg>
-      <p className="mt-2 text-xs text-slate-600">Active scenario: {pct(marketReturn)} market / {pct(activeCredited)} credited.</p>
-    </div>
-  );
-}
-
-function Term({ label, value, onChange, min, max }: { label: string; value: number; onChange: (value: number) => void; min: number; max: number; }) {
-  return <NumberField label={label} value={value} onChange={onChange} min={min} max={max} />;
-}
-
-function Assumption({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between border-b border-slate-200 py-1.5 text-sm last:border-b-0">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-semibold text-slate-900">{value}</span>
-    </div>
-  );
-}
-
-function Delta({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>
-    </div>
   );
 }

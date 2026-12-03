@@ -3,9 +3,11 @@ import { currency, pct } from "@/lib/formatters";
 export function OutcomeComparison({
   outcome: o,
   investment,
+  takeaway,
 }: {
   outcome: EducationalOutcome;
   investment: number;
+  takeaway?: string;
 }) {
   return (
     <section
@@ -13,24 +15,24 @@ export function OutcomeComparison({
       aria-label="Compare index and RILA outcomes"
     >
       <div className="comparison-heading">
-        <h2>Same starting point. Different outcome.</h2>
+        <h2>Your end-of-term outcome</h2>
         <span>{currency(investment, true)} invested</span>
       </div>
       <div className="outcome-grid">
         {[
-          {
-            label: "Index exposure",
-            rate: o.indexReturn,
-            ending: o.indexEndingValue,
-            change: o.indexDollarChange,
-            kind: "index",
-          },
           {
             label: "RILA strategy",
             rate: o.rilaReturn,
             ending: o.rilaEndingValue,
             change: o.rilaDollarChange,
             kind: "rila",
+          },
+          {
+            label: "Index reference",
+            rate: o.indexReturn,
+            ending: o.indexEndingValue,
+            change: o.indexDollarChange,
+            kind: "index",
           },
         ].map((item) => (
           <article key={item.kind} className={`outcome-card ${item.kind}`}>
@@ -68,9 +70,14 @@ export function OutcomeComparison({
           </article>
         ))}
       </div>
+      {takeaway && (
+        <p className="lesson-takeaway">
+          <strong>Takeaway</strong> {takeaway}
+        </p>
+      )}
       <p className="comparison-note">
-        Index exposure is a hypothetical price-return comparison. Dividends,
-        investment costs, taxes, contract fees and withdrawals are not modeled.
+        Hypothetical price returns exclude dividends. Both outcomes exclude
+        fees, taxes and withdrawals. Values are rounded to whole dollars.
       </p>
     </section>
   );

@@ -1,247 +1,503 @@
 "use client";
+
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDown,
-  ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
+  Maximize,
+  Minimize,
   Monitor,
+  RotateCcw,
   Settings2,
-  ShieldCheck,
   X,
 } from "lucide-react";
+import { calculateEducationalOutcome } from "@/lib/calculations/education";
 import { educationalProduct } from "@/lib/products";
-import { RilaProductTerms } from "@/types/product";
-import {
-  calculateEducationalOutcome,
-  outcomeAccessibleSummary,
-} from "@/lib/calculations/education";
-import { pct } from "@/lib/formatters";
-import { MarketControl } from "@/components/education/MarketControl";
-import { BufferVisual } from "@/components/education/BufferVisual";
-import { OutcomeComparison } from "@/components/education/OutcomeComparison";
-import { AdvisorSettings } from "@/components/education/AdvisorSettings";
-import { ScenarioTable } from "@/components/education/ScenarioTable";
-import { Disclosures } from "@/components/education/Disclosures";
+import { lessons } from "@/lib/scenarioPresets/lessons";
+import type { RilaProductTerms } from "@/types/product";
 import { CompareStrategies } from "@/components/compare/CompareStrategies";
+import { AdvisorSettings } from "@/components/education/AdvisorSettings";
+import { Disclosures } from "@/components/education/Disclosures";
+import { NumberField } from "@/components/education/NumberField";
+import {
+  Portfolio,
+  type PortfolioAssumptions,
+} from "@/components/education/Portfolio";
+import { Scenario } from "@/components/education/Scenario";
+import { ScenarioTable } from "@/components/education/ScenarioTable";
+import { TermPresets } from "@/components/education/TermPresets";
+import { Timing } from "@/components/education/Timing";
+
+const views = [
+  { id: "explore", name: "Explore" },
+  { id: "compare", name: "Compare" },
+  { id: "portfolio", name: "Portfolio" },
+  { id: "timing", name: "Timing & liquidity" },
+] as const;
+type View = (typeof views)[number]["id"];
+
+const defaultComparison: [RilaProductTerms, RilaProductTerms] = [
+  { ...educationalProduct, id: "performanceCap" },
+  {
+    ...educationalProduct,
+    id: "performanceCap",
+    protection: { kind: "buffer", rate: 0.2 },
+    upside: { kind: "cap", cap: 0.08, participationRate: 1 },
+  },
+];
+const defaultPortfolio: PortfolioAssumptions = {
+  value: 500000,
+  allocation: 0.4,
+  terms: defaultComparison[0],
+};
+const defaults = {
+  investment: 100000,
+  market: -0.18,
+  terms: educationalProduct,
+  comparison: defaultComparison,
+  portfolio: defaultPortfolio,
+};
 
 export default function HomePage() {
-  const [terms, setTerms] = useState<RilaProductTerms>(educationalProduct);
-  const [investment, setInvestment] = useState(100000);
-  const [market, setMarket] = useState(-0.18);
+  const [view, setView] = useState<View>("explore");
+  const [workspace, setWorkspace] = useState(defaults);
+  const [guide, setGuide] = useState<typeof workspace | null>(null);
+  const [lessonIndex, setLessonIndex] = useState(0);
   const [settings, setSettings] = useState(false);
-  const [presentation, setPresentation] = useState(false);
-  const visualRef = useRef<HTMLElement>(null);
+  const [adjusting, setAdjusting] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenMessage, setFullscreenMessage] = useState("");
+  const [resetKey, setResetKey] = useState(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const presentButton = useRef<HTMLButtonElement>(null);
+  const guidance = guide !== null;
+  const lesson = lessons[lessonIndex];
+  const currentView = guidance ? lesson.view : view;
+  const state = guide ?? workspace;
+  const advisor = guidance ? adjusting : settings;
+  const { terms, investment, market, comparison, portfolio } = state;
   const outcome = useMemo(
     () => calculateEducationalOutcome(terms, market, investment),
     [terms, market, investment],
   );
-  const [announcement, setAnnouncement] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setAnnouncement(outcomeAccessibleSummary(outcome)),
-      350,
-    );
-    return () => clearTimeout(timer);
-  }, [outcome]);
-  useEffect(() => {
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPresentation(false);
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, []);
-  const chooseScenario = (r: number) => {
-    setMarket(r);
-    visualRef.current?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-      block: "start",
+
+  function patch(values: Partial<typeof defaults>) {
+    if (guide) setGuide((previous) => previous && { ...previous, ...values });
+    else setWorkspace((previous) => ({ ...previous, ...values }));
+  }
+
+  function changeTerms(value: RilaProductTerms) {
+    patch({
+      terms:
+        value.source === "contract"
+          ? {
+              ...value,
+              source: "hypothetical",
+              label: educationalProduct.label,
+              carrier: undefined,
+              productName: undefined,
+              contract: undefined,
+            }
+          : value,
     });
-  };
-  const buffer = terms.protection.kind === "buffer";
-  const bufferRate =
-    terms.protection.kind === "buffer" ? terms.protection.rate : 0;
+  }
+
+  function changeCompareTerm(years: number) {
+    patch({
+      comparison: [
+        { ...comparison[0], creditingPeriodMonths: years * 12 },
+        { ...comparison[1], creditingPeriodMonths: years * 12 },
+      ],
+    });
+  }
+
+  function openLesson(index: number) {
+    setLessonIndex(index);
+    setGuide({ ...defaults, market: lessons[index].market });
+    setAdjusting(false);
+    setResetKey((key) => key + 1);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() =>
+      headingRef.current?.focus({ preventScroll: true }),
+    );
+  }
+
+  useEffect(() => {
+    function changed() {
+      setFullscreen(document.fullscreenElement !== null);
+    }
+    function escape(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        !document.fullscreenElement &&
+        guidance &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(
+          (event.target as HTMLElement | null)?.tagName ?? "",
+        )
+      ) {
+        setGuide(null);
+        requestAnimationFrame(() => presentButton.current?.focus());
+      }
+    }
+    document.addEventListener("fullscreenchange", changed);
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", changed);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [guidance]);
+
+  async function toggleFullscreen() {
+    setFullscreenMessage("");
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setFullscreenMessage(
+        "Full screen is unavailable in this browser. The presentation is still available here.",
+      );
+    }
+  }
+
+  function exitGuide() {
+    if (document.fullscreenElement)
+      void document.exitFullscreen().catch(() => {});
+    setGuide(null);
+    setFullscreenMessage("");
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() =>
+      presentButton.current?.focus({ preventScroll: true }),
+    );
+  }
+
+  const title = guidance
+    ? lesson.title
+    : currentView === "compare"
+      ? "Compare strategy trade-offs"
+      : currentView === "portfolio"
+        ? "Model a portfolio allocation"
+        : currentView === "timing"
+          ? "Crediting periods & liquidity"
+          : terms.protection.kind === "floor"
+            ? "How a RILA floor works"
+            : terms.protection.kind === "indexProtection"
+              ? "Explore index-linked crediting"
+              : "How a RILA buffer works";
+  const description = guidance
+    ? lesson.objective
+    : currentView === "compare"
+      ? "Start with one index return. See how two sets of terms change the outcome."
+      : currentView === "portfolio"
+        ? "Move a share of a hypothetical portfolio into a RILA and see how it changes the result."
+        : currentView === "timing"
+          ? "Walk through a crediting period and see what changes if you need access to your money."
+          : "See how a registered index-linked annuity can limit losses and give up some gains over one crediting period.";
+
   return (
     <main
-      className={`education-app ${presentation ? "presentation" : ""}`}
+      className={`education-app ${guidance ? "guided-app" : ""}`}
       data-testid="app-root"
     >
       <a className="skip-link" href="#interactive-explanation">
         Skip to interactive explanation
       </a>
       <header className="app-header">
-        <a href="#" className="app-brand" aria-label="RILA explainer home">
-          <ShieldCheck size={22} strokeWidth={1.6} />
-          <span>
-            RILA <strong>Explained</strong>
-          </span>
-        </a>
+        <button
+          type="button"
+          className="app-brand"
+          aria-label="Spence, Cassidy & Associates · Explore RILAs"
+          onClick={() => {
+            if (guidance) exitGuide();
+            setView("explore");
+            window.scrollTo(0, 0);
+          }}
+        >
+          <Image
+            src="/sca-logo.png"
+            alt="Spence, Cassidy & Associates"
+            width={150}
+            height={41}
+            priority
+          />
+        </button>
+        {!guidance && (
+          <nav className="view-nav" aria-label="Illustrations">
+            {views.map(({ id, name }) => (
+              <button
+                type="button"
+                key={id}
+                aria-current={view === id ? "page" : undefined}
+                onClick={() => setView(id)}
+              >
+                {name}
+              </button>
+            ))}
+          </nav>
+        )}
         <div className="header-actions">
-          {!presentation && (
-            <button
-              aria-expanded={settings}
-              aria-controls="advisor-settings"
-              onClick={() => setSettings(!settings)}
-            >
-              <Settings2 size={16} />
-              Advisor settings
-            </button>
+          {guidance ? (
+            <>
+              <button
+                type="button"
+                className="quiet-button fullscreen-button"
+                onClick={toggleFullscreen}
+              >
+                {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />}
+                {fullscreen ? "Exit full screen" : "Full screen"}
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={exitGuide}
+              >
+                <X size={17} /> Exit presentation
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="quiet-button"
+                aria-expanded={settings}
+                onClick={() => setSettings(!settings)}
+              >
+                <Settings2 size={17} /> Advisor settings
+              </button>
+              <button
+                type="button"
+                className="primary-button"
+                ref={presentButton}
+                onClick={() => openLesson(0)}
+              >
+                <Monitor size={17} /> Presentation view
+              </button>
+            </>
           )}
-          <button
-            className={presentation ? "active" : ""}
-            aria-pressed={presentation}
-            onClick={() => setPresentation(!presentation)}
-          >
-            {presentation ? <X size={16} /> : <Monitor size={16} />}
-            {presentation ? "Exit presentation" : "Presentation view"}
-          </button>
         </div>
       </header>
-      <section className="intro">
-        <h1>{buffer ? "How a RILA buffer works" : "How a RILA floor works"}</h1>
-        <p className="intro-description">
-          {buffer
-            ? `At the end of the selected term, a ${pct(bufferRate)} buffer absorbs the first ${pct(bufferRate)} of the index’s loss. You bear losses beyond it.`
-            : `At the end of the selected term, this floor limits the index-linked loss to ${pct(Math.abs(terms.protection.kind === "floor" ? terms.protection.rate : 0))}. It works differently from a buffer.`}
-        </p>
-        <div className="terms-summary">
-          <span>
-            {buffer
-              ? `${pct(bufferRate)} buffer`
-              : `${pct(Math.abs(terms.protection.kind === "floor" ? terms.protection.rate : 0))} loss floor`}
-          </span>
-          <span>
-            {terms.upside.kind === "cap"
-              ? `${pct(terms.upside.cap)} cap · ${pct(terms.upside.participationRate)} participation`
-              : terms.upside.kind === "participation"
-                ? `${pct(terms.upside.participationRate)} participation · no cap`
-                : `${pct(terms.upside.rate)} trigger credit`}
-          </span>
-          <span>
-            {terms.creditingPeriodMonths / 12}-year term · cumulative return
-          </span>
+
+      <section className="intro" id="interactive-explanation">
+        <div className="intro-tag">
+          <span></span>
+          {guidance
+            ? `Lesson ${lessonIndex + 1} of ${lessons.length}`
+            : "RILA education"}
+        </div>
+        <div className="intro-heading">
+          <div>
+            <h1 ref={headingRef} tabIndex={-1}>
+              {title}
+            </h1>
+            <p className="intro-description">{description}</p>
+          </div>
+          <div className="illustration-label">
+            <span>Hypothetical illustration</span>
+            <p>A RILA can lose money.</p>
+          </div>
         </div>
       </section>
-      {settings && !presentation && (
-        <AdvisorSettings
-          terms={terms}
-          onChange={setTerms}
-          investment={investment}
-          setInvestment={setInvestment}
-        />
-      )}
-      <section
-        id="interactive-explanation"
-        className="interactive-section"
-        ref={visualRef}
-        aria-label="Interactive buffer explanation"
-      >
-        <MarketControl value={market} onChange={setMarket} />
-        <BufferVisual outcome={outcome} terms={terms} />
-        <OutcomeComparison outcome={outcome} investment={investment} />
-        <div
-          className="sr-only"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {announcement}
-        </div>
-      </section>
-      {!presentation && (
-        <>
-          <section className="guided-story" aria-label="Try the tradeoff">
-            <div>
-              <span className="story-number">01</span>
-              <h2>Try a loss within the buffer.</h2>
-              <p>
-                {buffer
-                  ? "Watch the absorbed portion grow before any loss reaches you."
-                  : "See how a small decline passes through before the floor is reached."}
-              </p>
+
+      {fullscreenMessage && <p role="alert">{fullscreenMessage}</p>}
+      {guidance && (
+        <div className="guide-buttons">
+          <div className="guide-tools">
+            <button
+              className="quiet-button"
+              aria-expanded={adjusting}
+              onClick={() => setAdjusting(!adjusting)}
+            >
+              <Settings2 size={16} /> Adjust assumptions
+            </button>
+            <button className="quiet-button" onClick={() => openLesson(0)}>
+              <RotateCcw size={16} /> Restart presentation
+            </button>
+          </div>
+          <nav className="lesson-nav" aria-label="Presentation lessons">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={lessonIndex === 0}
+              onClick={() => openLesson(lessonIndex - 1)}
+            >
+              <ArrowLeft size={17} /> Previous lesson
+            </button>
+            <div
+              className="lesson-progress"
+              aria-label={`Lesson ${lessonIndex + 1} of ${lessons.length}`}
+            >
+              {lessons.map((item, i) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  title={item.title}
+                  aria-label={`Lesson ${i + 1}: ${item.title}`}
+                  aria-current={i === lessonIndex ? "step" : undefined}
+                  onClick={() => openLesson(i)}
+                />
+              ))}
+            </div>
+            {lessonIndex < lessons.length - 1 ? (
               <button
-                onClick={() =>
-                  chooseScenario(buffer ? -Math.min(0.05, bufferRate) : -0.05)
-                }
+                type="button"
+                className="primary-button"
+                onClick={() => openLesson(lessonIndex + 1)}
               >
-                Try −5% <ArrowDown size={16} />
+                Next lesson <ArrowRight size={17} />
               </button>
-            </div>
-            <div>
-              <span className="story-number">02</span>
-              <h2>Then try a rising market.</h2>
-              <p>
-                {terms.upside.kind === "cap"
-                  ? "See the growth you keep and the growth above the cap."
-                  : "See what the selected upside rule credits."}
-              </p>
-              <button onClick={() => chooseScenario(0.25)}>
-                Try +25% <ArrowUpRight size={16} />
+            ) : (
+              <button
+                type="button"
+                className="primary-button"
+                onClick={exitGuide}
+              >
+                Finish presentation <ArrowRight size={17} />
               </button>
-            </div>
-          </section>
-          <ScenarioTable
-            terms={terms}
-            investment={investment}
-            selected={market}
-            onSelect={chooseScenario}
-          />
-          <section className="tradeoff-section">
-            <p className="eyebrow">Understand the exchange</p>
-            <h2>
-              Some downside absorbed.
-              <br />
-              <span>Different rules for upside.</span>
-            </h2>
-            <div className="tradeoff-grid">
-              <div>
-                <h3>What it protects</h3>
-                <p>
-                  {buffer
-                    ? `The first ${pct(bufferRate)} of an index decline over this defined term.`
-                    : "Index losses beyond the selected floor, at the end of the term."}
-                </p>
-              </div>
-              <div>
-                <h3>What it doesn’t</h3>
-                <p>
-                  {buffer
-                    ? "Losses beyond the buffer. Your account can still lose money."
-                    : "The portion of the index loss above the floor. Your account can still lose money."}{" "}
-                  Early withdrawals and fees can change the outcome.
-                </p>
-              </div>
-              <div>
-                <h3>What you give up</h3>
-                <p>
-                  {terms.upside.kind === "cap"
-                    ? `Gains above the ${pct(terms.upside.cap)} cap aren’t credited after participation is applied.`
-                    : terms.upside.kind === "participation"
-                      ? `Your gains follow the ${pct(terms.upside.participationRate)} participation rule. Actual terms determine the tradeoff.`
-                      : "Your upside follows a fixed trigger rule rather than the full index gain."}
-                </p>
-              </div>
-            </div>
-          </section>
-          <details className="advanced-comparison">
-            <summary>
-              Advisor tools · compare additional strategy structures
-            </summary>
-            <p className="comparison-note">
-              These are independent hypothetical strategy settings. They use the
-              same index return and starting investment as the main
-              illustration. Index-protection rules shown here are not a promise
-              of guaranteed account value.
-            </p>
-            <CompareStrategies
-              startingPremium={investment}
-              marketReturn={market}
-              setMarketReturn={setMarket}
-              roundToDollar
-            />
-          </details>
-        </>
+            )}
+          </nav>
+        </div>
       )}
+
+      {guidance && currentView !== "explore" && (
+        <p className="lesson-takeaway feature-takeaway">
+          <strong>Takeaway</strong> {lesson.takeaway}
+        </p>
+      )}
+
+      {advisor && (
+        <section
+          className="advisor-workspace"
+          aria-label="Advisor configuration"
+        >
+          <div className="advisor-toolbar">
+            <h2>{guidance ? "Lesson assumptions" : "Advisor configuration"}</h2>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => {
+                if (guidance) openLesson(lessonIndex);
+                else {
+                  setWorkspace(defaults);
+                  setResetKey((key) => key + 1);
+                }
+              }}
+            >
+              <RotateCcw size={15} /> Reset to defaults
+            </button>
+          </div>
+          {(currentView === "explore" || currentView === "timing") && (
+            <>
+              <AdvisorSettings
+                key={resetKey}
+                terms={terms}
+                onChange={changeTerms}
+                investment={investment}
+                setInvestment={(next) => patch({ investment: next })}
+              />
+              {!guidance && (
+                <TermPresets
+                  terms={terms}
+                  onLoad={(next) => {
+                    patch({ terms: next });
+                    setResetKey((key) => key + 1);
+                  }}
+                />
+              )}
+            </>
+          )}
+          {currentView === "compare" && (
+            <div className="settings-grid" key={resetKey}>
+              <NumberField
+                label="Starting investment"
+                value={investment}
+                onChange={(next) => patch({ investment: next })}
+                min={0}
+                max={1e9}
+                suffix="USD"
+              />
+              <NumberField
+                label="Shared crediting period"
+                value={comparison[0].creditingPeriodMonths / 12}
+                onChange={changeCompareTerm}
+                min={1}
+                max={10}
+                step={1}
+                suffix="years"
+              />
+            </div>
+          )}
+          {currentView === "portfolio" && (
+            <p>
+              Adjust the portfolio size and allocation below. The RILA terms are
+              open under the contribution table.
+            </p>
+          )}
+          {currentView === "timing" && (
+            <NumberField
+              key={resetKey}
+              label="End-of-term index return"
+              value={market * 100}
+              onChange={(next) => patch({ market: next / 100 })}
+              min={-100}
+              max={100}
+            />
+          )}
+        </section>
+      )}
+
+      <div key={`${currentView}-${resetKey}`} className="current-view">
+        {currentView === "explore" && (
+          <>
+            <Scenario
+              terms={terms}
+              investment={investment}
+              outcome={outcome}
+              setMarket={(next) => patch({ market: next })}
+              takeaway={guidance ? lesson.takeaway : undefined}
+            />
+            {!guidance && (
+              <ScenarioTable
+                terms={terms}
+                investment={investment}
+                selected={market}
+                onSelect={(next) => {
+                  patch({ market: next });
+                  document
+                    .getElementById("scenario-workspace")
+                    ?.scrollIntoView({ block: "start" });
+                }}
+              />
+            )}
+          </>
+        )}
+        {currentView === "compare" && (
+          <CompareStrategies
+            investment={investment}
+            market={market}
+            onMarket={(next) => patch({ market: next })}
+            terms={comparison}
+            onTerms={(next) => patch({ comparison: next })}
+            advisor={advisor}
+          />
+        )}
+        {currentView === "portfolio" && (
+          <Portfolio
+            assumptions={portfolio}
+            onChange={(next) => patch({ portfolio: next })}
+            market={market}
+            onMarket={(next) => patch({ market: next })}
+            advisor={advisor}
+          />
+        )}
+        {currentView === "timing" && (
+          <Timing
+            terms={terms}
+            outcome={outcome}
+            initialStage={guidance ? 1 : 0}
+          />
+        )}
+      </div>
+
       <Disclosures />
     </main>
   );

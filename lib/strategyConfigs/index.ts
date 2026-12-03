@@ -18,7 +18,7 @@ export const strategyConfigs: StrategyConfig[] = [
     label: "Index Performance (Cap)",
     category: "Index Performance Strategy",
     protectionType: "Buffer",
-    defaults: { buffer: 0.1, floor: -0.1, cap: 0.12, triggerRate: 0.09, participationRate: 1 },
+    defaults: { buffer: 0.1, floor: -0.1, cap: 0.15, triggerRate: 0.09, participationRate: 1 },
     requiredInputs: ["buffer", "cap"],
     description: "More direct upside with capped growth and downside buffering.",
     strongestWhen: "Mild-to-moderate up markets below the cap, or mild down markets.",
@@ -27,8 +27,8 @@ export const strategyConfigs: StrategyConfig[] = [
     calculate: performanceWithCap,
     explainer: (r, i) =>
       r >= 0
-        ? r > (i.cap ?? 0.12)
-          ? `Because the market rose above the ${pct(i.cap ?? 0.12)} cap, credited return stopped at ${pct(i.cap ?? 0.12)}.`
+        ? r > (i.cap ?? 0.15)
+          ? `Because the market rose above the ${pct(i.cap ?? 0.15)} cap, credited return stopped at ${pct(i.cap ?? 0.15)}.`
           : `Because the market rose ${pct(r)}, this strategy credited ${pct(r)} (below the cap).`
         : Math.abs(r) <= (i.buffer ?? 0.1)
           ? `${downText(r)} The decline stayed within the ${pct(i.buffer ?? 0.1)} buffer, so credited return was 0%.`
