@@ -50,7 +50,10 @@ export function ScenarioTable({
                       aria-label={`Show index ${pct(r)} scenario`}
                     >
                       {r > 0 ? "+" : ""}
-                      {pct(r)} <span aria-hidden="true">↗</span>
+                      {pct(r)}{" "}
+                      <span aria-hidden="true">
+                        {r < 0 ? "↘" : r > 0 ? "↗" : "→"}
+                      </span>
                     </button>
                   </th>
                   <td className={o.rilaReturn < 0 ? "loss-text" : ""}>

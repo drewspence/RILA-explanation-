@@ -2,9 +2,10 @@ import "./globals.css";
 import { ReactNode } from "react";
 
 export const metadata = {
-  title: "RILA Explained · See the buffer working",
+  icons: { icon: "/sca-logo.png" },
+  title: "RILA Education | Spence, Cassidy & Associates",
   description:
-    "See how RILA buffers absorb index losses, explore the upside tradeoff, and compare hypothetical outcomes over a defined term.",
+    "Explore hypothetical RILA crediting terms, compare strategies, model portfolio allocations, and understand liquidity.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
