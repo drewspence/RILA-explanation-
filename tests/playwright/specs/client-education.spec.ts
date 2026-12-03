@@ -161,6 +161,14 @@ test("presentation fits essential controls and figures into a laptop screen shar
   });
   await expect(page.getByTestId("market-slider")).toBeInViewport({ ratio: 1 });
   await expect(page.getByTestId("return-plot")).toBeInViewport({ ratio: 1 });
+  expect(
+    (await page.getByTestId("return-plot").boundingBox())!.height,
+  ).toBeGreaterThanOrEqual(300);
+  await expect(page.locator(".terms-summary")).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.locator(".outcome-comparison .comparison-note"),
+  ).toBeInViewport({ ratio: 1 });
+
   await page.getByRole("button", { name: "Full screen", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Exit full screen" }),
@@ -169,4 +177,79 @@ test("presentation fits essential controls and figures into a laptop screen shar
   await expect
     .poll(() => page.evaluate(() => document.fullscreenElement === null))
     .toBe(true);
+});
+
+test("focused return chart preserves scale and separates labels from mitigated losses", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const plot = page.getByTestId("return-plot");
+  const market = page.getByTestId("market-number");
+  const slider = page.getByTestId("market-slider");
+  await expect(plot).toHaveAttribute("data-extent", "0.3");
+  await expect(slider).toHaveAttribute("min", "-0.5");
+  await expect(slider).toHaveAttribute("max", "0.5");
+
+  for (const [rate, credit, ending] of [
+    [-5, 0, "$100,000"],
+    [-18, -8, "$92,000"],
+    [-25, -15, "$85,000"],
+    [-50, -40, "$60,000"],
+    [0, 0, "$100,000"],
+    [10, 10, "$110,000"],
+    [30, 15, "$115,000"],
+  ] as const) {
+    await market.fill(String(rate));
+    await expect(page.getByTestId("live-credit-bar")).toHaveAttribute(
+      "data-return",
+      String(credit / 100),
+    );
+    await expect(page.getByTestId("chart-credit-ending")).toHaveText(ending);
+    const { axis, bars, hatch, label } = await plot.evaluate((root) => {
+      const measure = (name: string) =>
+        root.querySelector(`[data-testid="${name}"]`)?.getBoundingClientRect();
+      return {
+        axis: {
+          height: root.getBoundingClientRect().height,
+          extent: Number((root as HTMLElement).dataset.extent),
+        },
+        bars: ["live-index-bar", "live-credit-bar"].map(
+          (name) => measure(name)!.height,
+        ),
+        hatch: measure("segment-absorbed")?.toJSON(),
+        label: measure("live-credit-bar-label")!.toJSON(),
+      };
+    });
+    expect(bars[0]).toBeCloseTo(
+      (Math.abs(rate / 100) * axis.height) / (2 * axis.extent),
+      1,
+    );
+    expect(bars[1]).toBeCloseTo(
+      (Math.abs(credit / 100) * axis.height) / (2 * axis.extent),
+      1,
+    );
+    if (hatch) {
+      expect(hatch.height + bars[1]).toBeCloseTo(bars[0], 1);
+      expect(label.left).toBeGreaterThan(hatch.right);
+    }
+  }
+  await expect(plot).toHaveAttribute("data-extent", "0.6");
+  await page.getByRole("button", { name: "Focus range" }).click();
+  await expect(plot).toHaveAttribute("data-extent", "0.3");
+  await page.getByRole("button", { name: "Full range" }).click();
+  await expect(plot).toHaveAttribute("data-extent", "1");
+  await expect(page.getByRole("button", { name: "Focus range" })).toBeFocused();
+
+  await market.fill("-75.5");
+  await expect(slider).toHaveValue("-0.755");
+  await expect(slider).toHaveAttribute("min", "-1");
+  await expect(slider).toHaveAttribute("max", "1");
+  await market.fill("-25");
+  await expect(slider).toHaveValue("-0.25");
+  await expect(slider).toHaveAttribute("min", "-1");
+  await page.getByRole("button", { name: "Restore ±50% slider" }).click();
+  await expect(slider).toHaveAttribute("min", "-0.5");
+  await expect(slider).toHaveValue("-0.25");
+  await expect(slider).toBeFocused();
+  await expectNoHorizontalOverflow(page);
 });

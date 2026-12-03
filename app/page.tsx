@@ -192,11 +192,11 @@ export default function HomePage() {
         ? "Move a share of a hypothetical portfolio into a RILA and see how it changes the result."
         : currentView === "timing"
           ? "Walk through a crediting period and see what changes if you need access to your money."
-          : "See how a registered index-linked annuity can limit losses and give up some gains over one crediting period.";
+          : "See how a registered index-linked annuity can soften losses and limit gains.";
 
   return (
     <main
-      className={`education-app ${guidance ? "guided-app" : ""}`}
+      className={`education-app ${guidance ? "guided-app" : ""} ${currentView === "explore" ? "explore-app" : ""}`}
       data-testid="app-root"
     >
       <a className="skip-link" href="#interactive-explanation">
@@ -233,6 +233,50 @@ export default function HomePage() {
                 {name}
               </button>
             ))}
+          </nav>
+        )}
+        {guidance && (
+          <nav className="lesson-nav" aria-label="Presentation lessons">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={lessonIndex === 0}
+              onClick={() => openLesson(lessonIndex - 1)}
+            >
+              <ArrowLeft size={17} /> Previous lesson
+            </button>
+            <div
+              className="lesson-progress"
+              aria-label={`Lesson ${lessonIndex + 1} of ${lessons.length}`}
+            >
+              {lessons.map((item, i) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  title={item.title}
+                  aria-label={`Lesson ${i + 1}: ${item.title}`}
+                  aria-current={i === lessonIndex ? "step" : undefined}
+                  onClick={() => openLesson(i)}
+                />
+              ))}
+            </div>
+            {lessonIndex < lessons.length - 1 ? (
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => openLesson(lessonIndex + 1)}
+              >
+                Next lesson <ArrowRight size={17} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="primary-button"
+                onClick={exitGuide}
+              >
+                Finish presentation <ArrowRight size={17} />
+              </button>
+            )}
           </nav>
         )}
         <div className="header-actions">
@@ -278,11 +322,27 @@ export default function HomePage() {
       </header>
 
       <section className="intro" id="interactive-explanation">
-        <div className="intro-tag">
-          <span></span>
-          {guidance
-            ? `Lesson ${lessonIndex + 1} of ${lessons.length}`
-            : "RILA education"}
+        <div className="intro-topline">
+          <div className="intro-tag">
+            <span></span>
+            {guidance
+              ? `Lesson ${lessonIndex + 1} of ${lessons.length}`
+              : "RILA education"}
+          </div>
+          {guidance && (
+            <div className="guide-tools">
+              <button
+                className="quiet-button"
+                aria-expanded={adjusting}
+                onClick={() => setAdjusting(!adjusting)}
+              >
+                <Settings2 size={16} /> Adjust assumptions
+              </button>
+              <button className="quiet-button" onClick={() => openLesson(0)}>
+                <RotateCcw size={16} /> Restart presentation
+              </button>
+            </div>
+          )}
         </div>
         <div className="intro-heading">
           <div>
@@ -299,64 +359,6 @@ export default function HomePage() {
       </section>
 
       {fullscreenMessage && <p role="alert">{fullscreenMessage}</p>}
-      {guidance && (
-        <div className="guide-buttons">
-          <div className="guide-tools">
-            <button
-              className="quiet-button"
-              aria-expanded={adjusting}
-              onClick={() => setAdjusting(!adjusting)}
-            >
-              <Settings2 size={16} /> Adjust assumptions
-            </button>
-            <button className="quiet-button" onClick={() => openLesson(0)}>
-              <RotateCcw size={16} /> Restart presentation
-            </button>
-          </div>
-          <nav className="lesson-nav" aria-label="Presentation lessons">
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={lessonIndex === 0}
-              onClick={() => openLesson(lessonIndex - 1)}
-            >
-              <ArrowLeft size={17} /> Previous lesson
-            </button>
-            <div
-              className="lesson-progress"
-              aria-label={`Lesson ${lessonIndex + 1} of ${lessons.length}`}
-            >
-              {lessons.map((item, i) => (
-                <button
-                  key={item.title}
-                  type="button"
-                  title={item.title}
-                  aria-label={`Lesson ${i + 1}: ${item.title}`}
-                  aria-current={i === lessonIndex ? "step" : undefined}
-                  onClick={() => openLesson(i)}
-                />
-              ))}
-            </div>
-            {lessonIndex < lessons.length - 1 ? (
-              <button
-                type="button"
-                className="primary-button"
-                onClick={() => openLesson(lessonIndex + 1)}
-              >
-                Next lesson <ArrowRight size={17} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="primary-button"
-                onClick={exitGuide}
-              >
-                Finish presentation <ArrowRight size={17} />
-              </button>
-            )}
-          </nav>
-        </div>
-      )}
 
       {guidance && currentView !== "explore" && (
         <p className="lesson-takeaway feature-takeaway">

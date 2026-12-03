@@ -1,13 +1,16 @@
-import { EducationalOutcome } from "@/types/product";
+import { EducationalOutcome, RilaProductTerms } from "@/types/product";
 import { currency, pct } from "@/lib/formatters";
+import { TermsSummary } from "./TermsSummary";
 export function OutcomeComparison({
   outcome: o,
   investment,
   takeaway,
+  terms,
 }: {
   outcome: EducationalOutcome;
   investment: number;
   takeaway?: string;
+  terms?: RilaProductTerms;
 }) {
   return (
     <section
@@ -18,6 +21,7 @@ export function OutcomeComparison({
         <h2>Your end-of-term outcome</h2>
         <span>{currency(investment, true)} invested</span>
       </div>
+      {terms && <TermsSummary terms={terms} />}
       <div className="outcome-grid">
         {[
           {

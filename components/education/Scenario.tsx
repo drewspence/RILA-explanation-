@@ -50,9 +50,10 @@ export function Scenario({
           outcome={outcome}
           investment={investment}
           takeaway={takeaway}
+          terms={takeaway ? terms : undefined}
         />
         <div className="outcome-notes">
-          <TermsSummary terms={terms} />
+          {!takeaway && <TermsSummary terms={terms} />}
           {terms.source === "contract" && (
             <details className="reading-details">
               <summary>Advisor-entered carrier terms and source</summary>

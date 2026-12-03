@@ -89,10 +89,6 @@ export function BufferVisual({
       data-testid="payoff-chart"
       aria-label="Visual return breakdown"
     >
-      <div className="visual-heading">
-        <h2>Index vs. RILA return</h2>
-        <span className="term-badge">End of term</span>
-      </div>
       <ReturnComparisonChart outcome={o} terms={terms} />
       <div className="breakdown-grid">
         {rows.map(({ label, rate, amount, id, tone }) => (

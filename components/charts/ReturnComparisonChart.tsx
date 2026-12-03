@@ -1,9 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { calculateEducationalOutcome } from "@/lib/calculations/education";
-import { pct, signedPct } from "@/lib/formatters";
-import { EducationalOutcome, RilaProductTerms } from "@/types/product";
+import { marketDomain } from "@/lib/calculations/decisionSupport";
+import {
+  focusExtent,
+  returnChartScale,
+} from "@/lib/calculations/returnChartScale";
+import { currency, pct, signedPct } from "@/lib/formatters";
+import type { EducationalOutcome, RilaProductTerms } from "@/types/product";
 
 export function ReturnComparisonChart({
   outcome,
@@ -12,55 +17,102 @@ export function ReturnComparisonChart({
   outcome: EducationalOutcome;
   terms: RilaProductTerms;
 }) {
-  // Use one symmetric scale for both series. Enlarge the usual ±50% range
-  // for severe scenarios or participation credits that would otherwise clip.
-  const scale = useMemo(() => {
-    const maximumCredit = calculateEducationalOutcome(
-      terms,
-      Math.max(0.5, outcome.indexReturn),
-      1,
-    ).rilaReturn;
-    const triggerCredit =
-      terms.upside.kind === "trigger" ? terms.upside.rate : 0;
-    return Math.max(
-      0.5,
-      Math.ceil(
-        Math.max(maximumCredit, triggerCredit, Math.abs(outcome.indexReturn)) *
-          10,
-      ) / 10,
-    );
-  }, [terms, outcome.indexReturn]);
-  const position = (rate: number) => 50 - (rate / scale) * 50;
-  const magnitude = (rate: number) => (Math.abs(rate) / scale) * 50;
-  const boundary =
-    terms.protection.kind === "buffer"
-      ? -terms.protection.rate
-      : terms.protection.kind === "floor"
-        ? terms.protection.rate
-        : undefined;
-  const cap = terms.upside.kind === "cap" ? terms.upside.cap : undefined;
-  const negative = outcome.indexReturn < 0;
-  const showAbsorbed = negative && outcome.absorbedRate > 0;
+  const [heldExtent, setHeldExtent] = useState(focusExtent);
+  const { protection, upside } = terms;
+  const downsideRule =
+    protection.kind === "indexProtection"
+      ? null
+      : {
+          label: `${pct(Math.abs(protection.rate))} ${protection.kind === "buffer" ? "buffer" : "loss floor"}`,
+          rate:
+            protection.kind === "buffer" ? -protection.rate : protection.rate,
+        };
+  const upsideRule =
+    upside.kind === "participation"
+      ? null
+      : {
+          label:
+            upside.kind === "cap"
+              ? `${pct(upside.cap)} cap`
+              : `${pct(upside.rate)} trigger`,
+          rate: upside.kind === "cap" ? upside.cap : upside.rate,
+        };
+
+  const rates = [
+    outcome.indexReturn,
+    outcome.rilaReturn,
+    downsideRule?.rate ?? 0,
+    upsideRule?.rate ?? 0,
+  ];
+  const minimumScale = returnChartScale(rates).extent;
+  const { extent, ticks } = returnChartScale(rates, heldExtent);
+  useEffect(() => {
+    setHeldExtent((previous) => Math.max(previous, minimumScale));
+  }, [minimumScale]);
+
+  const fullMarketCredit = useMemo(
+    () => calculateEducationalOutcome(terms, marketDomain.max, 1).rilaReturn,
+    [terms],
+  );
+  const fullExtent = returnChartScale([
+    marketDomain.min,
+    marketDomain.max,
+    fullMarketCredit,
+    downsideRule?.rate ?? 0,
+    upsideRule?.rate ?? 0,
+  ]).extent;
+  const atFullRange = extent >= fullExtent;
+  const canFocus = extent > minimumScale;
+  const position = (rate: number) => 50 - (rate / extent) * 50;
+  const magnitude = (rate: number) => (Math.abs(rate) / extent) * 50;
+  const showMitigated = outcome.indexReturn < 0 && outcome.absorbedRate > 0;
+  const mitigatedLabel =
+    protection.kind === "buffer"
+      ? "Buffer absorbed"
+      : protection.kind === "floor"
+        ? "Floor limited"
+        : "Index loss offset";
   const values = [
     {
-      label: "Index return",
-      value: outcome.indexReturn,
-      className: "index-column",
       id: "index",
+      label: "Index reference",
+      rate: outcome.indexReturn,
+      ending: outcome.indexEndingValue,
     },
     {
-      label: "RILA return",
-      value: outcome.rilaReturn,
-      className: "rila-column",
       id: "credit",
+      label: "RILA strategy",
+      rate: outcome.rilaReturn,
+      ending: outcome.rilaEndingValue,
     },
   ];
 
   return (
     <figure
       className="return-chart"
-      aria-label="Index and RILA vertical bar comparison"
+      aria-label="Index and RILA return and ending values"
     >
+      <div className="visual-heading">
+        <h2>Index vs. RILA return</h2>
+        <div className="return-scale">
+          <span aria-live="polite">Scale ±{pct(extent)}</span>
+          {(canFocus || !atFullRange) && (
+            <button
+              type="button"
+              className="chart-range-button"
+              onClick={() =>
+                setHeldExtent(canFocus ? minimumScale : fullExtent)
+              }
+            >
+              {canFocus
+                ? minimumScale === focusExtent
+                  ? "Focus range"
+                  : "Fit scenario"
+                : "Full range"}
+            </button>
+          )}
+        </div>
+      </div>
       <div className="return-chart-legend" aria-hidden="true">
         <span>
           <i className="index-swatch" />
@@ -72,73 +124,74 @@ export function ReturnComparisonChart({
           />
           RILA return
         </span>
-        {showAbsorbed && (
-          <span>
+        {showMitigated && (
+          <span className="chart-mitigation">
             <i className="absorbed-swatch" />
-            {terms.protection.kind === "floor"
-              ? "Loss limited by floor"
-              : "Loss absorbed"}
+            {mitigatedLabel}{" "}
+            <strong>
+              {pct(outcome.absorbedRate).replace("%", "")} pts ·{" "}
+              {currency(outcome.absorbedDollars, true)}
+            </strong>
           </span>
         )}
       </div>
-      <div className="return-plot" data-testid="return-plot" aria-hidden="true">
-        {[-1, -0.5, 0, 0.5, 1].map((factor) => (
+
+      <div
+        className="return-plot"
+        data-testid="return-plot"
+        data-extent={extent}
+        aria-hidden="true"
+      >
+        {ticks.map((tick) => (
           <div
-            key={factor}
-            className={
-              factor === 0 ? "return-gridline zero-gridline" : "return-gridline"
-            }
-            style={{ top: `${position(scale * factor)}%` }}
+            key={tick}
+            className={`return-gridline ${tick === 0 ? "zero-gridline" : ""}`}
+            style={{ top: `${position(tick)}%` }}
           >
-            <span className="return-axis-label">
-              {signedPct(scale * factor)}
-            </span>
+            <span className="return-axis-label">{signedPct(tick)}</span>
           </div>
         ))}
-        {terms.protection.kind === "buffer" && boundary !== undefined && (
+        {protection.kind === "buffer" && (
           <div
             className="return-buffer-zone"
             data-testid="buffer-zone"
-            style={{
-              top: "50%",
-              height: `${Math.min(50, magnitude(boundary))}%`,
-            }}
+            style={{ top: "50%", height: `${magnitude(protection.rate)}%` }}
           />
         )}
-        {boundary !== undefined && Math.abs(boundary) <= scale && (
+        {downsideRule && (
           <div
             className="return-rule buffer-rule"
             data-testid="downside-boundary"
-            style={{ top: `${position(boundary)}%` }}
+            style={{ top: `${position(downsideRule.rate)}%` }}
           >
-            <span>
-              {pct(Math.abs(boundary))}{" "}
-              {terms.protection.kind === "buffer" ? "buffer" : "loss floor"}
-            </span>
+            <span>{downsideRule.label}</span>
           </div>
         )}
-        {cap !== undefined && cap <= scale && (
+        {upsideRule && (
           <div
             className="return-rule cap-rule"
-            data-testid="cap-boundary"
-            style={{ top: `${position(cap)}%` }}
+            data-testid={
+              upside.kind === "cap" ? "cap-boundary" : "trigger-boundary"
+            }
+            style={{ top: `${position(upsideRule.rate)}%` }}
           >
-            <span>{pct(cap)} cap</span>
+            <span>{upsideRule.label}</span>
           </div>
         )}
+
         <div className="return-columns">
-          {values.map(({ label, value, className, id }) => (
-            <div className={`return-column ${className}`} key={id}>
+          {values.map(({ id, rate }) => (
+            <div className="return-column" key={id}>
               <div
-                className={`return-bar ${id === "index" ? "index-bar" : value < 0 ? "loss-bar" : "credit-bar"} ${value < 0 ? "negative-bar" : ""}`}
+                className={`return-bar ${id === "index" ? "index-bar" : rate < 0 ? "loss-bar" : "credit-bar"}`}
                 data-testid={`live-${id}-bar`}
-                data-return={value}
+                data-return={rate}
                 style={{
-                  top: `${value > 0 ? position(value) : 50}%`,
-                  height: `${magnitude(value)}%`,
+                  top: `${rate > 0 ? position(rate) : 50}%`,
+                  height: `${magnitude(rate)}%`,
                 }}
               />
-              {id === "credit" && showAbsorbed && (
+              {id === "credit" && showMitigated && (
                 <div
                   className="return-absorbed-gap"
                   data-testid="segment-absorbed"
@@ -149,37 +202,36 @@ export function ReturnComparisonChart({
                 />
               )}
               <span
-                className={`return-value ${value < 0 ? "below-value" : "above-value"} ${id === "index" ? "index-value" : value < 0 ? "loss-value" : "credit-value"}`}
+                className={`return-value ${id === "credit" && rate < 0 ? "loss-value" : ""}`}
                 data-testid={`live-${id}-bar-label`}
-                style={{
-                  top: `${Math.min(92, Math.max(8, position(value)))}%`,
-                }}
+                style={{ top: `${position(rate)}%` }}
               >
-                {signedPct(value)}
+                {signedPct(rate)}
               </span>
-              <span className="return-column-label">{label}</span>
             </div>
           ))}
         </div>
       </div>
-      <figcaption className="return-chart-caption">
-        <span className="sr-only">
-          Index return {signedPct(outcome.indexReturn)}. RILA return{" "}
-          {signedPct(outcome.rilaReturn)}.
-        </span>
-        {showAbsorbed
-          ? `The shaded extension shows the ${pct(outcome.absorbedRate)} of index loss ${terms.protection.kind === "floor" ? "limited by the floor" : "absorbed"}. Your RILA loss is ${pct(outcome.investorLossRate)}.`
-          : terms.protection.kind === "buffer"
-            ? "The buffer line marks an index-loss threshold. Losses beyond it can reach your account."
-            : "Both bars use the same scale. The selected contract rules determine your RILA return."}
-        {boundary !== undefined && Math.abs(boundary) > scale && (
-          <>
-            {" "}
-            The {pct(Math.abs(boundary))}{" "}
-            {terms.protection.kind === "buffer" ? "buffer" : "floor"} boundary
-            is below this chart’s range.
-          </>
-        )}
+
+      <div className="return-values" aria-hidden="true">
+        {values.map(({ id, label, ending }) => (
+          <div key={id}>
+            <span>{label}</span>
+            <strong data-testid={`chart-${id}-ending`}>
+              {currency(ending, true)}
+            </strong>
+          </div>
+        ))}
+      </div>
+      <figcaption className="sr-only">
+        {values
+          .map(
+            ({ label, rate, ending }) =>
+              `${label} ${signedPct(rate)}, ending value ${currency(ending, true)}.`,
+          )
+          .join(" ")}
+        {showMitigated &&
+          ` The hatched section shows ${currency(outcome.absorbedDollars, true)} of index loss mitigated.`}
       </figcaption>
     </figure>
   );
