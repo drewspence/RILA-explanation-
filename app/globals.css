@@ -425,7 +425,6 @@ h1:focus {
 .return-columns {
   position: absolute;
   inset: 0 var(--return-rule-gutter) 0 0;
-  z-index: 3;
 }
 .return-column {
   position: relative;
@@ -439,10 +438,11 @@ h1:focus {
   transform: translateX(-50%);
 }
 .return-absorbed-gap {
+  z-index: 2;
   border-inline: 1px solid #8faeaa;
 }
 .return-bar {
-  z-index: 2;
+  z-index: 3;
 }
 .return-bar[data-return="0"]::after {
   content: "";
