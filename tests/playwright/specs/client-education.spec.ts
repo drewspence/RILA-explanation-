@@ -27,7 +27,7 @@ test("guide configures every lesson and exits back to the advisor's scenario", a
   await page.getByRole("button", { name: "Next lesson" }).click();
   await expect(page.getByTestId("portfolio-ending")).toHaveText("$395,000");
   await page.getByRole("button", { name: "Previous lesson" }).click();
-  await expect(page.getByTestId("payoff-table")).toBeVisible();
+  await expect(page.getByTestId("strategy-return-plot")).toBeVisible();
   await page.getByRole("button", { name: "Restart presentation" }).click();
   await expect(page.getByTestId("live-ending-value")).toHaveText("$100,000");
   await page.getByRole("button", { name: "Exit presentation" }).click();
@@ -40,6 +40,19 @@ test("comparison explains ties and reveals shared payoff boundaries", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await expect(page.getByTestId("chart-compare-index-ending")).toHaveText(
+    "$82,000",
+  );
+  await expect(page.getByTestId("chart-strategy-a-ending")).toHaveText(
+    "$92,000",
+  );
+  await expect(page.getByTestId("chart-strategy-b-ending")).toHaveText(
+    "$100,000",
+  );
+  await expect(page.getByTestId("payoff-table")).toBeHidden();
+  await page
+    .getByText("View detailed values and trade-offs", { exact: true })
+    .click();
   await expect(page.getByTestId("payoff-table")).toContainText("$92,000");
   await expect(page.getByTestId("payoff-table")).toContainText("$100,000");
   await page.getByTestId("market-number").fill("0");

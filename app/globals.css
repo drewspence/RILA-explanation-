@@ -1735,3 +1735,282 @@ input[type="range"]::-moz-range-thumb {
     color: inherit !important;
   }
 }
+
+/* Shared chart reading order and the chart-only screen-share layout. */
+.return-values i {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.2em;
+}
+.return-chart-three {
+  --return-rule-gutter: 0px;
+  --return-bar-width: clamp(32px, 7vw, 86px);
+}
+.return-chart-three :is(.return-columns, .return-values) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.return-chart-three .return-plot {
+  height: clamp(230px, 33vh, 390px);
+  margin-top: 22px;
+}
+.return-chart-three .return-value {
+  left: 50%;
+  transform: translate(-50%, -113%);
+}
+.return-chart-three .return-value[data-sign="negative"] {
+  transform: translate(-50%, 18%);
+}
+.return-values small {
+  display: block;
+  max-width: 24ch;
+  margin: 4px auto 0;
+  font-size: 0.77rem;
+  line-height: 1.35;
+}
+.strategy-a-bar {
+  background: var(--strategy-a);
+}
+.strategy-b-bar {
+  background: var(--strategy-b);
+}
+.strategy-chart {
+  padding: 14px 23px 16px;
+}
+.compare-panel .data-table-wrap {
+  padding: 4px 0 0;
+}
+.contribution-preview {
+  padding: 12px 23px;
+  border-block: 1px solid var(--line);
+}
+.contribution-preview h2 {
+  font-size: 1.12rem;
+}
+.contribution-shelves {
+  display: grid;
+  gap: 8px;
+  margin-block: 10px;
+}
+.contribution-item {
+  display: grid;
+  grid-template-columns: minmax(105px, 1fr) minmax(60px, 4fr) minmax(58px, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.contribution-item strong {
+  text-align: right;
+}
+.contribution-track {
+  height: 14px;
+  position: relative;
+  background: #f2f4f6;
+}
+.contribution-track::after {
+  content: "";
+  position: absolute;
+  inset: -2px auto -2px 50%;
+  width: 1px;
+  background: #708496;
+}
+.contribution-track i {
+  position: absolute;
+  height: 100%;
+}
+.contribution-preview p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.focus-app {
+  max-width: 1740px;
+  padding-inline: clamp(16px, 4vw, 64px);
+}
+.focus-app .app-header {
+  min-height: 58px;
+  grid-template-columns: 1fr auto;
+}
+.focus-app .intro {
+  padding-block: 12px 15px;
+}
+.focus-app .intro-heading {
+  margin-top: 0;
+}
+.focus-app h1 {
+  font-size: clamp(2.15rem, 3.4vw, 3.5rem);
+}
+.focus-app .scenario-workspace {
+  grid-template-columns: minmax(0, 3fr) minmax(255px, 1fr);
+}
+.focus-app .market-control {
+  padding-block: 10px;
+}
+.focus-app .buffer-visual {
+  padding-block: 10px 18px;
+}
+.focus-app .return-values strong {
+  font-size: clamp(1.15rem, 2.4vw, 2rem);
+}
+.focus-app .outcome-comparison {
+  min-height: 100%;
+}
+.focus-explanation {
+  display: grid;
+  gap: 12px;
+  padding-block: 15px;
+}
+.focus-explanation p + p {
+  color: #c4d2df;
+  font-size: 0.9rem;
+}
+.focus-app .comparison-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(255px, 1fr);
+}
+.compare-focus-outcome h2 {
+  font-size: 1.32rem;
+}
+.compare-focus-outcome .feature-meta {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0 0;
+  color: #dce5ed;
+  font-size: 0.9rem;
+}
+.compare-focus-outcome .comparison-verdict {
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.compare-focus-outcome .comparison-verdict strong {
+  display: block;
+  color: inherit;
+}
+.compare-focus-outcome .feature-footnote {
+  padding: 7px 0 0;
+  border-color: #52677c;
+  color: #c4d2df;
+}
+.compare-focus-outcome .reading-details {
+  border-color: #52677c;
+  color: inherit;
+}
+.compare-focus-outcome .reading-details :is(summary, dt) {
+  color: white;
+}
+@media (min-width: 1101px) and (max-width: 1270px) {
+  .view-nav {
+    gap: 13px;
+  }
+  .app-header {
+    gap: 16px;
+  }
+}
+@media (max-width: 1050px) {
+  .focus-app :is(.scenario-workspace, .comparison-visual) {
+    grid-template-columns: minmax(0, 2.2fr) minmax(220px, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .app-header .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .focus-app :is(.scenario-workspace, .comparison-visual) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .strategy-chart {
+    padding-inline: 12px;
+  }
+  .return-chart-three {
+    --return-bar-width: clamp(24px, 7vw, 48px);
+  }
+  .return-chart-three .return-values strong {
+    font-size: clamp(0.86rem, 3.3vw, 1.2rem);
+  }
+  .return-chart-three .return-value {
+    font-size: 0.92rem;
+  }
+}
+
+.strategy-tradeoff {
+  display: block;
+  margin-top: 2px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.return-chart-three,
+.focus-app .return-chart {
+  display: flex;
+  flex-direction: column;
+}
+.return-chart-three .return-values,
+.focus-app .return-values {
+  order: 1;
+  margin-top: 8px;
+  margin-bottom: 6px;
+}
+.return-chart-three .return-plot,
+.focus-app .return-plot {
+  order: 2;
+}
+.focus-app .return-plot {
+  height: clamp(295px, calc(100dvh - 420px), 1050px);
+}
+.focus-app .compare-panel .return-plot {
+  height: clamp(280px, calc(100dvh - 424px), 950px);
+}
+.focus-app .outcome-comparison .terms-summary {
+  display: grid;
+  gap: 2px;
+}
+.focus-app .outcome-comparison .terms-summary span + span {
+  border: 0;
+  padding-left: 0;
+}
+@media (min-width: 1051px) {
+  .focus-app .intro {
+    padding-block: 3px 9px;
+  }
+  .focus-app h1 {
+    font-size: clamp(2rem, 3vw, 3.24rem);
+  }
+  .focus-app .market-control {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 20px;
+  }
+  .focus-app .market-foot {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .focus-app
+    .market-foot
+    :is(.scenario-buttons, .market-input-hint, .restore-slider) {
+    margin-top: 0;
+  }
+  .focus-app .return-plot {
+    margin-top: 10px;
+  }
+  .focus-app .return-chart-three .return-plot {
+    margin-top: 14px;
+  }
+  .compare-app:not(.guided-app):not(.focus-app) .intro {
+    padding-block: 19px 16px;
+  }
+  .compare-app:not(.guided-app):not(.focus-app) h1 {
+    font-size: clamp(2.8rem, 4vw, 3.75rem);
+  }
+}
+@media (max-width: 680px) {
+  .focus-app .return-plot {
+    height: clamp(250px, 44dvh, 510px);
+  }
+  .focus-app .compare-panel .return-plot {
+    height: clamp(240px, 38dvh, 495px);
+  }
+}

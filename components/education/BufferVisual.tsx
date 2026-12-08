@@ -5,9 +5,11 @@ import { ReturnComparisonChart } from "@/components/charts/ReturnComparisonChart
 export function BufferVisual({
   outcome: o,
   terms,
+  focus = false,
 }: {
   outcome: EducationalOutcome;
   terms: RilaProductTerms;
+  focus?: boolean;
 }) {
   const down = o.indexReturn < 0;
   const participation = o.participationAdjustmentRate;
@@ -90,18 +92,27 @@ export function BufferVisual({
       aria-label="Visual return breakdown"
     >
       <ReturnComparisonChart outcome={o} terms={terms} />
-      <div className="breakdown-grid">
-        {rows.map(({ label, rate, amount, id, tone }) => (
-          <div className={`breakdown ${tone}`} key={id}>
-            <span className="key-label">{label}</span>
-            <strong data-testid={`${id}-rate`}>{pct(rate)}</strong>
-            <span data-testid={`${id}-dollars`}>{currency(amount, true)}</span>
+      {!focus && (
+        <>
+          <div className="breakdown-grid">
+            {rows.map(({ label, rate, amount, id, tone }) => (
+              <div className={`breakdown ${tone}`} key={id}>
+                <span className="key-label">{label}</span>
+                <strong data-testid={`${id}-rate`}>{pct(rate)}</strong>
+                <span data-testid={`${id}-dollars`}>
+                  {currency(amount, true)}
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <p className="live-explanation" data-testid="live-scenario-explanation">
-        {o.explanation}
-      </p>
+          <p
+            className="live-explanation"
+            data-testid="live-scenario-explanation"
+          >
+            {o.explanation}
+          </p>
+        </>
+      )}
     </section>
   );
 }

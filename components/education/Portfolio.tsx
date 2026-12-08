@@ -30,6 +30,10 @@ export function Portfolio({
 }) {
   const { value, allocation, terms } = assumptions;
   const result = calculatePortfolio(terms, market, value, allocation);
+  const contributionLimit = Math.max(
+    Math.abs(market),
+    Math.abs(result.rila.return),
+  );
   const pp = signedPct(result.differenceInReturn).replace("%", "");
   return (
     <section
@@ -122,36 +126,78 @@ export function Portfolio({
           </>
         )}
       </p>
-      <div className="data-table-wrap">
-        <table className="data-table portfolio-table">
-          <caption>How each allocation contributed</caption>
-          <thead>
-            <tr>
-              <th scope="col">Allocation</th>
-              <th scope="col">Starting value</th>
-              <th scope="col">Gain / loss</th>
-              <th scope="col">Contribution</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(
-              [
-                ["Index", result.index],
-                ["RILA", result.rila],
-              ] as const
-            ).map(([label, sleeve]) => (
-              <tr key={label}>
-                <th scope="row">
-                  {label} · {pct(sleeve.weight)}
-                </th>
-                <td>{currency(sleeve.start, true)}</td>
-                <td>{signedCurrency(sleeve.dollarChange)}</td>
-                <td>{signedPct(sleeve.contribution).replace("%", " pp")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div
+        className="contribution-preview"
+        aria-label="Contribution to the combined portfolio return"
+      >
+        <h2>What moved the portfolio?</h2>
+        <div className="contribution-shelves">
+          {(
+            [
+              ["Index allocation", result.index],
+              ["RILA allocation", result.rila],
+            ] as const
+          ).map(([label, sleeve], i) => {
+            const span = contributionLimit
+              ? (Math.abs(sleeve.contribution) / contributionLimit) * 50
+              : 0;
+            return (
+              <div key={label} className="contribution-item">
+                <span>{label}</span>
+                <div className="contribution-track" aria-hidden="true">
+                  <i
+                    className={i === 0 ? "index-bar" : "credit-bar"}
+                    style={{
+                      left: `${sleeve.contribution < 0 ? 50 - span : 50}%`,
+                      width: `${span}%`,
+                    }}
+                  />
+                </div>
+                <strong>
+                  {signedPct(sleeve.contribution).replace("%", " pp")}
+                </strong>
+              </div>
+            );
+          })}
+        </div>
+        <p>
+          Bars show how many percentage points each allocation added or
+          subtracted. They share the same scale, with zero at the center.
+        </p>
       </div>
+      <details className="reading-details payoff-details">
+        <summary>View allocation dollars</summary>
+        <div className="data-table-wrap">
+          <table className="data-table portfolio-table">
+            <caption>How each allocation contributed</caption>
+            <thead>
+              <tr>
+                <th scope="col">Allocation</th>
+                <th scope="col">Starting value</th>
+                <th scope="col">Gain / loss</th>
+                <th scope="col">Contribution</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  ["Index", result.index],
+                  ["RILA", result.rila],
+                ] as const
+              ).map(([label, sleeve]) => (
+                <tr key={label}>
+                  <th scope="row">
+                    {label} · {pct(sleeve.weight)}
+                  </th>
+                  <td>{currency(sleeve.start, true)}</td>
+                  <td>{signedCurrency(sleeve.dollarChange)}</td>
+                  <td>{signedPct(sleeve.contribution).replace("%", " pp")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
       <div className="feature-footnote">
         <TermsSummary terms={terms} />
         <details className="reading-details" open={advisor || undefined}>

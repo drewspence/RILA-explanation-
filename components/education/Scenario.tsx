@@ -15,12 +15,14 @@ export function Scenario({
   outcome,
   setMarket,
   takeaway,
+  focus = false,
 }: {
   terms: RilaProductTerms;
   investment: number;
   outcome: EducationalOutcome;
   setMarket: (market: number) => void;
   takeaway?: string;
+  focus?: boolean;
 }) {
   const [announcement, setAnnouncement] = useState("");
   useEffect(() => {
@@ -42,47 +44,51 @@ export function Scenario({
           value={outcome.indexReturn}
           onChange={setMarket}
           compact={Boolean(takeaway)}
+          presentationPresets={focus}
         />
-        <BufferVisual outcome={outcome} terms={terms} />
+        <BufferVisual outcome={outcome} terms={terms} focus={focus} />
       </div>
       <aside className="scenario-outcomes">
         <OutcomeComparison
+          focus={focus}
           outcome={outcome}
           investment={investment}
           takeaway={takeaway}
-          terms={takeaway ? terms : undefined}
+          terms={takeaway || focus ? terms : undefined}
         />
-        <div className="outcome-notes">
-          {!takeaway && <TermsSummary terms={terms} />}
-          {terms.source === "contract" && (
-            <details className="reading-details">
-              <summary>Advisor-entered carrier terms and source</summary>
-              <p>
-                {terms.label} · effective {terms.contract?.effectiveDate}.{" "}
-                {terms.contract?.surrenderDescription}
-              </p>
-              <p>
-                This remains a gross illustration. Verify current terms and fees
-                against the source.
-              </p>
-              <p>
-                <a
-                  href={terms.contract?.prospectusUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open contract or rate sheet
-                </a>
-              </p>
-            </details>
-          )}
-          <ContextualTerms terms={terms} />
-          <TermReturns
-            months={terms.creditingPeriodMonths}
-            index={outcome.indexReturn}
-            credited={outcome.rilaReturn}
-          />
-        </div>
+        {!focus && (
+          <div className="outcome-notes">
+            {!takeaway && <TermsSummary terms={terms} />}
+            {terms.source === "contract" && (
+              <details className="reading-details">
+                <summary>Advisor-entered carrier terms and source</summary>
+                <p>
+                  {terms.label} · effective {terms.contract?.effectiveDate}.{" "}
+                  {terms.contract?.surrenderDescription}
+                </p>
+                <p>
+                  This remains a gross illustration. Verify current terms and
+                  fees against the source.
+                </p>
+                <p>
+                  <a
+                    href={terms.contract?.prospectusUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open contract or rate sheet
+                  </a>
+                </p>
+              </details>
+            )}
+            <ContextualTerms terms={terms} />
+            <TermReturns
+              months={terms.creditingPeriodMonths}
+              index={outcome.indexReturn}
+              credited={outcome.rilaReturn}
+            />
+          </div>
+        )}
       </aside>
       <div
         className="sr-only"

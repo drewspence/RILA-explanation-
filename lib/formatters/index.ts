@@ -1,11 +1,13 @@
-const trimZeros = (value: string) => value.replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+const trimZeros = (value: string) =>
+  value.replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
 
 export const pct = (value: number, digits = 2) => {
   const rounded = (value * 100).toFixed(digits);
   return Number(rounded) === 0 ? "0%" : `${trimZeros(rounded)}%`;
 };
 
-export const pctInput = (decimal: number, digits = 2) => trimZeros((decimal * 100).toFixed(digits));
+export const pctInput = (decimal: number, digits = 2) =>
+  trimZeros((decimal * 100).toFixed(digits));
 
 export const uiPercentToDecimal = (percent: number) => percent / 100;
 
@@ -16,11 +18,12 @@ export const currency = (value: number, roundToDollar = false) =>
     style: "currency",
     currency: "USD",
     maximumFractionDigits: roundToDollar ? 0 : 2,
-    minimumFractionDigits: roundToDollar ? 0 : 2
+    minimumFractionDigits: roundToDollar ? 0 : 2,
   }).format(value);
 
 export const signedPct = (value: number) => {
-  const formatted = pct(value);
+  const rounded = pct(value);
+  const formatted = rounded === "0%" && value !== 0 ? pct(value, 10) : rounded;
   return `${value > 0 && formatted !== "0%" ? "+" : ""}${formatted}`;
 };
 export const signedCurrency = (value: number) =>

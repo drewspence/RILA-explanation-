@@ -12,10 +12,12 @@ export function MarketControl({
   value,
   onChange,
   compact = false,
+  presentationPresets = false,
 }: {
   value: number;
   onChange: (value: number) => void;
   compact?: boolean;
+  presentationPresets?: boolean;
 }) {
   const sliderId = useId();
   const slider = useRef<HTMLInputElement>(null);
@@ -64,9 +66,12 @@ export function MarketControl({
         />
       </div>
       <div className="market-foot">
-        {!compact && (
+        {(!compact || presentationPresets) && (
           <div className="scenario-buttons" data-testid="scenario-presets">
-            {scenarios.map((v) => (
+            {(presentationPresets
+              ? [-0.25, -0.05, 0, 0.15, 0.3]
+              : scenarios
+            ).map((v) => (
               <button
                 key={v}
                 aria-pressed={Math.abs(v - value) < 1e-8}

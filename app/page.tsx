@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -59,11 +59,23 @@ const defaults = {
   portfolio: defaultPortfolio,
 };
 
+async function leaveFullscreen() {
+  if (
+    document.fullscreenElement &&
+    typeof document.exitFullscreen === "function"
+  ) {
+    await document.exitFullscreen();
+  }
+}
+
 export default function HomePage() {
   const [view, setView] = useState<View>("explore");
   const [workspace, setWorkspace] = useState(defaults);
-  const [guide, setGuide] = useState<typeof workspace | null>(null);
-  const [lessonIndex, setLessonIndex] = useState(0);
+  const [guide, setGuide] = useState<{
+    index: number;
+    assumptions: typeof defaults;
+  } | null>(null);
+  const [focus, setFocus] = useState(false);
   const [settings, setSettings] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -71,10 +83,13 @@ export default function HomePage() {
   const [resetKey, setResetKey] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const presentButton = useRef<HTMLButtonElement>(null);
+  const focusButton = useRef<HTMLButtonElement>(null);
+  const focusFrame = useRef<number>();
   const guidance = guide !== null;
+  const lessonIndex = guide?.index ?? 0;
   const lesson = lessons[lessonIndex];
   const currentView = guidance ? lesson.view : view;
-  const state = guide ?? workspace;
+  const state = guide?.assumptions ?? workspace;
   const advisor = guidance ? adjusting : settings;
   const { terms, investment, market, comparison, portfolio } = state;
   const outcome = useMemo(
@@ -83,7 +98,14 @@ export default function HomePage() {
   );
 
   function patch(values: Partial<typeof defaults>) {
-    if (guide) setGuide((previous) => previous && { ...previous, ...values });
+    if (guide)
+      setGuide(
+        (previous) =>
+          previous && {
+            ...previous,
+            assumptions: { ...previous.assumptions, ...values },
+          },
+      );
     else setWorkspace((previous) => ({ ...previous, ...values }));
   }
 
@@ -112,63 +134,103 @@ export default function HomePage() {
     });
   }
 
+  const focusAfterRender = useCallback(
+    (ref: { current: HTMLElement | null }) => {
+      if (focusFrame.current !== undefined)
+        cancelAnimationFrame(focusFrame.current);
+      focusFrame.current = requestAnimationFrame(() =>
+        ref.current?.focus({ preventScroll: true }),
+      );
+    },
+    [],
+  );
+
   function openLesson(index: number) {
-    setLessonIndex(index);
-    setGuide({ ...defaults, market: lessons[index].market });
+    const next = lessons[index];
+    if (!next) return;
+    setGuide({ index, assumptions: { ...defaults, market: next.market } });
     setAdjusting(false);
+    setFullscreenMessage("");
     setResetKey((key) => key + 1);
     window.scrollTo(0, 0);
-    requestAnimationFrame(() =>
-      headingRef.current?.focus({ preventScroll: true }),
-    );
+    focusAfterRender(headingRef);
+  }
+
+  async function toggleFullscreen() {
+    setFullscreenMessage("");
+    try {
+      if (document.fullscreenElement) await leaveFullscreen();
+      else {
+        if (typeof document.documentElement.requestFullscreen !== "function")
+          throw new Error("Fullscreen unavailable");
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      setFullscreenMessage(
+        "Full screen is unavailable in this browser. You can continue in this window.",
+      );
+    }
+  }
+
+  const exitImmersive = useCallback(
+    (mode: "guide" | "focus") => {
+      if (
+        document.fullscreenElement &&
+        typeof document.exitFullscreen === "function"
+      ) {
+        void leaveFullscreen().catch(() => {});
+      }
+      if (mode === "focus") setFocus(false);
+      else setGuide(null);
+      setFullscreenMessage("");
+      window.scrollTo(0, 0);
+      focusAfterRender(mode === "focus" ? focusButton : presentButton);
+    },
+    [focusAfterRender],
+  );
+
+  function openFocus() {
+    setFocus(true);
+    setFullscreenMessage("");
+    window.scrollTo(0, 0);
+    focusAfterRender(headingRef);
   }
 
   useEffect(() => {
     function changed() {
-      setFullscreen(document.fullscreenElement !== null);
+      setFullscreen(Boolean(document.fullscreenElement));
     }
     function escape(event: KeyboardEvent) {
-      if (
-        event.key === "Escape" &&
-        !document.fullscreenElement &&
+      if (event.key !== "Escape" || document.fullscreenElement) return;
+      if (focus) exitImmersive("focus");
+      else if (
         guidance &&
-        !["INPUT", "SELECT", "TEXTAREA"].includes(
-          (event.target as HTMLElement | null)?.tagName ?? "",
+        !(
+          event.target instanceof HTMLElement &&
+          event.target.matches("input, select, textarea")
         )
-      ) {
-        setGuide(null);
-        requestAnimationFrame(() => presentButton.current?.focus());
-      }
+      )
+        exitImmersive("guide");
     }
+    changed();
     document.addEventListener("fullscreenchange", changed);
     window.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("fullscreenchange", changed);
       window.removeEventListener("keydown", escape);
     };
-  }, [guidance]);
+  }, [exitImmersive, focus, guidance]);
 
-  async function toggleFullscreen() {
-    setFullscreenMessage("");
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch {
-      setFullscreenMessage(
-        "Full screen is unavailable in this browser. The presentation is still available here.",
-      );
-    }
-  }
+  useEffect(
+    () => () => {
+      if (focusFrame.current !== undefined)
+        cancelAnimationFrame(focusFrame.current);
+    },
+    [],
+  );
 
   function exitGuide() {
-    if (document.fullscreenElement)
-      void document.exitFullscreen().catch(() => {});
-    setGuide(null);
-    setFullscreenMessage("");
-    window.scrollTo(0, 0);
-    requestAnimationFrame(() =>
-      presentButton.current?.focus({ preventScroll: true }),
-    );
+    exitImmersive("guide");
   }
 
   const title = guidance
@@ -196,7 +258,7 @@ export default function HomePage() {
 
   return (
     <main
-      className={`education-app ${guidance ? "guided-app" : ""} ${currentView === "explore" ? "explore-app" : ""}`}
+      className={`education-app ${focus ? "focus-app" : ""} ${guidance ? "guided-app" : ""} ${currentView === "explore" ? "explore-app" : currentView === "compare" ? "compare-app" : ""}`}
       data-testid="app-root"
     >
       <a className="skip-link" href="#interactive-explanation">
@@ -209,6 +271,7 @@ export default function HomePage() {
           aria-label="Spence, Cassidy & Associates · Explore RILAs"
           onClick={() => {
             if (guidance) exitGuide();
+            if (focus) exitImmersive("focus");
             setView("explore");
             window.scrollTo(0, 0);
           }}
@@ -221,7 +284,7 @@ export default function HomePage() {
             priority
           />
         </button>
-        {!guidance && (
+        {!guidance && !focus && (
           <nav className="view-nav" aria-label="Illustrations">
             {views.map(({ id, name }) => (
               <button
@@ -280,8 +343,18 @@ export default function HomePage() {
           </nav>
         )}
         <div className="header-actions">
-          {guidance ? (
+          {guidance || focus ? (
             <>
+              {focus && (
+                <button
+                  type="button"
+                  className="quiet-button"
+                  aria-expanded={settings}
+                  onClick={() => setSettings(!settings)}
+                >
+                  <Settings2 size={17} /> Advisor settings
+                </button>
+              )}
               <button
                 type="button"
                 className="quiet-button fullscreen-button"
@@ -293,9 +366,10 @@ export default function HomePage() {
               <button
                 type="button"
                 className="secondary-button"
-                onClick={exitGuide}
+                onClick={() => exitImmersive(focus ? "focus" : "guide")}
               >
-                <X size={17} /> Exit presentation
+                <X size={17} />{" "}
+                {focus ? "Exit chart focus" : "Exit presentation"}
               </button>
             </>
           ) : (
@@ -308,6 +382,16 @@ export default function HomePage() {
               >
                 <Settings2 size={17} /> Advisor settings
               </button>
+              {(view === "explore" || view === "compare") && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  ref={focusButton}
+                  onClick={openFocus}
+                >
+                  <Maximize size={16} /> Chart focus
+                </button>
+              )}
               <button
                 type="button"
                 className="primary-button"
@@ -323,12 +407,14 @@ export default function HomePage() {
 
       <section className="intro" id="interactive-explanation">
         <div className="intro-topline">
-          <div className="intro-tag">
-            <span></span>
-            {guidance
-              ? `Lesson ${lessonIndex + 1} of ${lessons.length}`
-              : "RILA education"}
-          </div>
+          {!focus && (
+            <div className="intro-tag">
+              <span></span>
+              {guidance
+                ? `Lesson ${lessonIndex + 1} of ${lessons.length}`
+                : "RILA education"}
+            </div>
+          )}
           {guidance && (
             <div className="guide-tools">
               <button
@@ -347,9 +433,13 @@ export default function HomePage() {
         <div className="intro-heading">
           <div>
             <h1 ref={headingRef} tabIndex={-1}>
-              {title}
+              {focus
+                ? currentView === "compare"
+                  ? "Compare strategy outcomes"
+                  : "Explore the return"
+                : title}
             </h1>
-            <p className="intro-description">{description}</p>
+            {!focus && <p className="intro-description">{description}</p>}
           </div>
           <div className="illustration-label">
             <span>Hypothetical illustration</span>
@@ -456,8 +546,9 @@ export default function HomePage() {
               outcome={outcome}
               setMarket={(next) => patch({ market: next })}
               takeaway={guidance ? lesson.takeaway : undefined}
+              focus={focus}
             />
-            {!guidance && (
+            {!guidance && !focus && (
               <ScenarioTable
                 terms={terms}
                 investment={investment}
@@ -480,6 +571,7 @@ export default function HomePage() {
             terms={comparison}
             onTerms={(next) => patch({ comparison: next })}
             advisor={advisor}
+            focus={focus}
           />
         )}
         {currentView === "portfolio" && (

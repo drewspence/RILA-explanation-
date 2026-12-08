@@ -29,7 +29,20 @@ function readPresets(): Preset[] {
   if (!Array.isArray(parsed)) return [];
   return parsed.filter((entry): entry is Preset => {
     try {
-      if (typeof entry?.id !== "string") return false;
+      if (
+        typeof entry?.id !== "string" ||
+        typeof entry.terms?.id !== "string" ||
+        typeof entry.terms.label !== "string"
+      )
+        return false;
+      const { contract } = entry.terms;
+      if (
+        contract &&
+        [contract.effectiveDate, contract.surrenderDescription].some(
+          (value) => value !== undefined && typeof value !== "string",
+        )
+      )
+        return false;
       if (
         !["buffer", "floor", "indexProtection"].includes(
           entry.terms.protection.kind,
