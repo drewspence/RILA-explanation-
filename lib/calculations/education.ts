@@ -149,12 +149,15 @@ export function calculateEducationalOutcome(
 export function explainOutcome(terms: RilaProductTerms, o: EducationalOutcome) {
   const r = o.indexReturn;
   if (r < 0 && terms.protection.kind === "buffer") {
+    const loss = pct(o.investorLossRate);
+    // Eight, eleven, eighteen and eighty through eighty-nine start with a vowel sound.
+    const article = /^(?:8\d?|11|18)[.%]/.test(loss) ? "an" : "a";
     const trigger =
       o.rilaReturn > 0
         ? ` This trigger rule also credits ${pct(o.rilaReturn)}.`
         : "";
     return o.investorLossRate > 0
-      ? `The index is down ${pct(-r)}. Your ${pct(terms.protection.rate)} buffer absorbs the first ${pct(o.absorbedRate)}, leaving you with a ${pct(o.investorLossRate)} loss.`
+      ? `The index is down ${pct(-r)}. Your ${pct(terms.protection.rate)} buffer absorbs the first ${pct(o.absorbedRate)}, leaving you with ${article} ${loss} loss.`
       : `The index is down ${pct(-r)}. The decline stays within your ${pct(terms.protection.rate)} buffer, so none of this index loss reaches you.${trigger}`;
   }
   if (r < 0 && terms.protection.kind === "floor")

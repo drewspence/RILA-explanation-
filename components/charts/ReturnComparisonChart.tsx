@@ -5,7 +5,7 @@ import { calculateEducationalOutcome } from "@/lib/calculations/education";
 import { marketDomain } from "@/lib/calculations/decisionSupport";
 import { currency, pct } from "@/lib/formatters";
 import type { EducationalOutcome, RilaProductTerms } from "@/types/product";
-import { ReturnBars } from "./ReturnBars";
+import { creditingGuides, ReturnBars } from "./ReturnBars";
 
 export function ReturnComparisonChart({
   outcome,
@@ -14,31 +14,11 @@ export function ReturnComparisonChart({
   outcome: EducationalOutcome;
   terms: RilaProductTerms;
 }) {
-  const { protection, upside } = terms;
+  const { protection } = terms;
   const fullCredit = useMemo(
     () => calculateEducationalOutcome(terms, marketDomain.max, 1).rilaReturn,
     [terms],
   );
-  const guides = [];
-  if (protection.kind !== "indexProtection") {
-    guides.push({
-      id: "downside-boundary",
-      side: "down" as const,
-      label: `${pct(Math.abs(protection.rate))} ${protection.kind === "buffer" ? "buffer" : "loss floor"}`,
-      rate: protection.kind === "buffer" ? -protection.rate : protection.rate,
-    });
-  }
-  if (upside.kind !== "participation") {
-    guides.push({
-      id: upside.kind === "cap" ? "cap-boundary" : "trigger-boundary",
-      side: "up" as const,
-      label:
-        upside.kind === "cap"
-          ? `${pct(upside.cap)} cap`
-          : `${pct(upside.rate)} trigger`,
-      rate: upside.kind === "cap" ? upside.cap : upside.rate,
-    });
-  }
   const mitigation =
     protection.kind === "buffer"
       ? "Buffer absorbed"
@@ -48,7 +28,7 @@ export function ReturnComparisonChart({
   return (
     <ReturnBars
       title="Index vs. RILA return"
-      guides={guides}
+      guides={creditingGuides(terms)}
       buffer={protection.kind === "buffer" ? protection.rate : undefined}
       fullRange={[marketDomain.min, marketDomain.max, fullCredit]}
       series={[
@@ -74,7 +54,7 @@ export function ReturnComparisonChart({
             <i className="absorbed-swatch" aria-hidden="true" />
             {mitigation}{" "}
             <strong>
-              {pct(outcome.absorbedRate).replace("%", "")} pts ·{" "}
+              {pct(outcome.absorbedRate).replace("%", "")} percentage points ·{" "}
               {currency(outcome.absorbedDollars, true)}
             </strong>
           </span>

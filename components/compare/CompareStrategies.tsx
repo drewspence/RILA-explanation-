@@ -16,7 +16,7 @@ import {
   upsideLabel,
   ContextualTerms,
 } from "@/components/education/TermsSummary";
-import { ReturnBars } from "@/components/charts/ReturnBars";
+import { creditingGuides, ReturnBars } from "@/components/charts/ReturnBars";
 import { PayoffComparison } from "@/components/charts/PayoffComparison";
 import { TermReturns } from "@/components/education/TermReturns";
 import type { RilaProductTerms } from "@/types/product";
@@ -132,6 +132,7 @@ export function CompareStrategies({
       <ReturnBars
         title="Three ways to finish the term"
         fullRange={fullRange}
+        guides={[...creditingGuides(a, "A"), ...creditingGuides(b, "B")]}
         series={[
           {
             id: "compare-index",
@@ -147,6 +148,7 @@ export function CompareStrategies({
             rate: result.rilaReturn,
             ending: result.rilaEndingValue,
             tone: i === 0 ? "strategy-a-bar" : "strategy-b-bar",
+            zeroNote: market < 0 ? "No loss in this scenario" : undefined,
             detail: (
               <>
                 {protectionLabel(terms[i])} · {upsideLabel(terms[i])}

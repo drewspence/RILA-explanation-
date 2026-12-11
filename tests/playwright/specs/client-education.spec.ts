@@ -49,6 +49,22 @@ test("comparison explains ties and reveals shared payoff boundaries", async ({
   await expect(page.getByTestId("chart-strategy-b-ending")).toHaveText(
     "$100,000",
   );
+  const plot = page.getByTestId("strategy-return-plot");
+  for (const [id, label] of [
+    ["strategy-a-downside-boundary", "A · 10% buffer"],
+    ["strategy-a-cap-boundary", "A · 15% cap"],
+    ["strategy-b-downside-boundary", "B · 20% buffer"],
+    ["strategy-b-cap-boundary", "B · 8% cap"],
+  ]) {
+    const guide = plot.getByTestId(id);
+    await expect(guide).toBeVisible();
+    await expect(guide).toHaveText(label);
+  }
+  await expect(plot.getByText("No loss in this scenario")).toBeVisible();
+  await expect(page.getByText("Zoomed view (±30%)")).toBeVisible();
+  await page.getByRole("button", { name: "Full range" }).click();
+  await expect(page.getByText("Scale ±100%", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Focus range" }).click();
   await expect(page.getByTestId("payoff-table")).toBeHidden();
   await page
     .getByText("View detailed values and trade-offs", { exact: true })
@@ -96,6 +112,17 @@ test("separates participation and cap reductions and shows eligible negative tri
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Advisor settings" }).click();
+  await page.getByLabel("Participation rate", { exact: true }).fill("50");
+  await page.getByTestId("market-number").fill("25");
+  await expect(page.getByTestId("live-credited-return")).toHaveText("+12.5%");
+  await expect(page.getByTestId("live-ending-value")).toHaveText("$112,500");
+  await expect(page.getByTestId("participation-adjustment-rate")).toHaveText(
+    "12.5%",
+  );
+  await expect(page.getByTestId("participation-adjustment-dollars")).toHaveText(
+    "$12,500",
+  );
+  await expect(page.getByTestId("cap-reduction-dollars")).toHaveCount(0);
   await page.getByLabel("Participation rate", { exact: true }).fill("80");
   await page.getByTestId("market-number").fill("30");
   await expect(page.getByTestId("participation-adjustment-dollars")).toHaveText(

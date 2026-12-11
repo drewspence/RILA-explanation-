@@ -417,6 +417,20 @@ h1:focus {
   top: 1px;
   bottom: auto;
 }
+.return-rule[data-strategy="A"] {
+  color: var(--strategy-a);
+}
+.return-rule[data-strategy="B"] {
+  color: var(--strategy-b);
+}
+.return-rule[data-strategy] span {
+  right: auto;
+  left: 33.333%;
+  transform: translateX(-50%);
+}
+.return-rule[data-strategy="B"] span {
+  left: 66.667%;
+}
 .return-columns,
 .return-values {
   display: grid;
@@ -1760,6 +1774,21 @@ input[type="range"]::-moz-range-thumb {
 }
 .return-chart-three .return-value[data-sign="negative"] {
   transform: translate(-50%, 18%);
+}
+.return-zero-note {
+  position: absolute;
+  top: calc(50% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  z-index: 5;
+  padding-inline: 2px;
+  background: white;
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.73rem;
+  line-height: 1.15;
 }
 .return-values small {
   display: block;

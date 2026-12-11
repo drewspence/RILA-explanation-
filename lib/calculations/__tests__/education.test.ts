@@ -111,6 +111,15 @@ describe("educational outcome engine", () => {
     expect(calc(0.15).explanation).toContain("exactly at the cap");
     expect(calc(-0.1001).explanation).toContain("10.01%");
     expect(calc(-0.1001).explanation).toContain("0.01% loss");
+    for (const [indexReturn, wording] of [
+      [-0.18, "an 8% loss"],
+      [-0.21, "an 11% loss"],
+      [-0.28, "an 18% loss"],
+      [-0.2, "a 10% loss"],
+      [-0.915, "an 81.5% loss"],
+    ] as const) {
+      expect(calc(indexReturn).explanation).toContain(wording);
+    }
   });
   it("adapts every legacy strategy without changing valid payoff results", () => {
     for (const strategy of strategyConfigs)

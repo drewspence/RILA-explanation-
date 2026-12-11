@@ -17,6 +17,9 @@ test("buffer is visible immediately and scenarios explain both loss and upside",
   );
   await expect(page.getByTestId("live-credited-return")).toHaveText("-8%");
   await expect(page.getByTestId("live-ending-value")).toHaveText("$92,000");
+  await expect(page.getByTestId("live-scenario-explanation")).toContainText(
+    "an 8% loss",
+  );
   await expect(page.getByTestId("index-ending-value")).toHaveText("$82,000");
   await expect(page.getByTestId("absorbed-dollars")).toHaveText("$10,000");
   await expect(page.getByTestId("investor-loss-dollars")).toHaveText("$8,000");

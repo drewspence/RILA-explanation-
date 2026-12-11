@@ -2,6 +2,10 @@ import { EducationalOutcome, RilaProductTerms } from "@/types/product";
 import { currency, pct } from "@/lib/formatters";
 import { ReturnComparisonChart } from "@/components/charts/ReturnComparisonChart";
 
+function hasVisibleAdjustment(rate: number, amount: number) {
+  return rate > 0 && (pct(rate) !== "0%" || currency(amount, true) !== "$0");
+}
+
 export function BufferVisual({
   outcome: o,
   terms,
@@ -14,20 +18,25 @@ export function BufferVisual({
   const down = o.indexReturn < 0;
   const participation = o.participationAdjustmentRate;
   const investment = o.indexEndingValue - o.indexDollarChange;
+  const participationDollars = investment * Math.abs(participation);
   const buffer = terms.protection.kind === "buffer";
   const rows = down
     ? [
-        {
-          label: buffer
-            ? "Absorbed by buffer"
-            : terms.protection.kind === "floor"
-              ? "Loss limited by floor"
-              : "Index loss offset",
-          rate: o.absorbedRate,
-          amount: o.absorbedDollars,
-          id: "absorbed",
-          tone: "absorbed-key",
-        },
+        ...(hasVisibleAdjustment(o.absorbedRate, o.absorbedDollars)
+          ? [
+              {
+                label: buffer
+                  ? "Absorbed by buffer"
+                  : terms.protection.kind === "floor"
+                    ? "Loss limited by floor"
+                    : "Index loss offset",
+                rate: o.absorbedRate,
+                amount: o.absorbedDollars,
+                id: "absorbed",
+                tone: "absorbed-key",
+              },
+            ]
+          : []),
         {
           label: "Your loss",
           rate: o.investorLossRate,
@@ -58,7 +67,7 @@ export function BufferVisual({
           id: "credited",
           tone: "gain-key",
         },
-        ...(participation !== 0
+        ...(hasVisibleAdjustment(Math.abs(participation), participationDollars)
           ? [
               {
                 label:
@@ -66,13 +75,13 @@ export function BufferVisual({
                     ? "Participation reduction"
                     : "Participation uplift",
                 rate: Math.abs(participation),
-                amount: investment * Math.abs(participation),
+                amount: participationDollars,
                 id: "participation-adjustment",
                 tone: "neutral-key",
               },
             ]
           : []),
-        ...(terms.upside.kind === "cap"
+        ...(hasVisibleAdjustment(o.capReductionRate, o.capReductionDollars)
           ? [
               {
                 label: "Above cap · not credited",

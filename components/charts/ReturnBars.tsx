@@ -6,6 +6,7 @@ import {
   returnChartScale,
 } from "@/lib/calculations/returnChartScale";
 import { currency, pct, signedPct } from "@/lib/formatters";
+import type { RilaProductTerms } from "@/types/product";
 
 type Series = {
   id: string;
@@ -15,9 +16,44 @@ type Series = {
   tone: string;
   offset?: number;
   detail?: ReactNode;
+  zeroNote?: string;
 };
 
-type Guide = { rate: number; label: string; id: string; side: "up" | "down" };
+type Guide = {
+  rate: number;
+  label: string;
+  id: string;
+  side: "up" | "down";
+  strategy?: "A" | "B";
+};
+
+export function creditingGuides(terms: RilaProductTerms, strategy?: "A" | "B") {
+  const { protection, upside } = terms;
+  const prefix = strategy ? `strategy-${strategy.toLowerCase()}-` : "";
+  const guides: Guide[] = [];
+  if (protection.kind !== "indexProtection") {
+    guides.push({
+      id: `${prefix}downside-boundary`,
+      side: "down",
+      label: `${pct(Math.abs(protection.rate))} ${protection.kind === "buffer" ? "buffer" : "loss floor"}`,
+      rate: protection.kind === "buffer" ? -protection.rate : protection.rate,
+      strategy,
+    });
+  }
+  if (upside.kind !== "participation") {
+    guides.push({
+      id: `${prefix}${upside.kind}-boundary`,
+      side: "up",
+      label:
+        upside.kind === "cap"
+          ? `${pct(upside.cap)} cap`
+          : `${pct(upside.rate)} trigger`,
+      rate: upside.kind === "cap" ? upside.cap : upside.rate,
+      strategy,
+    });
+  }
+  return guides;
+}
 
 export function ReturnBars({
   title,
@@ -59,7 +95,11 @@ export function ReturnBars({
       <div className="visual-heading">
         <h2>{title}</h2>
         <div className="return-scale">
-          <span aria-live="polite">Scale ±{pct(extent)}</span>
+          <span aria-live="polite">
+            {three && extent < fullExtent
+              ? `Zoomed view (±${pct(extent)})`
+              : `Scale ±${pct(extent)}`}
+          </span>
           {(canFocus || extent < fullExtent) && (
             <button
               type="button"
@@ -98,18 +138,19 @@ export function ReturnBars({
             style={{ top: "50%", height: `${magnitude(buffer)}%` }}
           />
         )}
-        {guides.map(({ rate, label, id, side }) => (
+        {guides.map(({ rate, label, id, side, strategy }) => (
           <div
             key={id}
             className={`return-rule ${side === "down" ? "buffer-rule" : "cap-rule"}`}
             data-testid={id}
+            data-strategy={strategy}
             style={{ top: `${position(rate)}%` }}
           >
-            <span>{label}</span>
+            <span>{strategy ? `${strategy} · ${label}` : label}</span>
           </div>
         ))}
         <div className="return-columns">
-          {series.map(({ id, rate, tone, offset }) => (
+          {series.map(({ id, rate, tone, offset, zeroNote }) => (
             <div className="return-column" key={id}>
               <div
                 className={`return-bar ${tone}`}
@@ -138,12 +179,15 @@ export function ReturnBars({
               >
                 {signedPct(rate)}
               </span>
+              {rate === 0 && zeroNote && (
+                <small className="return-zero-note">{zeroNote}</small>
+              )}
             </div>
           ))}
         </div>
       </div>
       <figcaption className="return-values">
-        {series.map(({ id, label, rate, ending, detail, tone }) => (
+        {series.map(({ id, label, rate, ending, detail, tone, zeroNote }) => (
           <div key={id}>
             <span>
               <i className={tone} aria-hidden="true" /> {label}
@@ -155,6 +199,9 @@ export function ReturnBars({
             <strong data-testid={`chart-${id}-ending`}>
               {currency(ending, true)}
             </strong>
+            {rate === 0 && zeroNote && (
+              <span className="sr-only">{zeroNote}.</span>
+            )}
             {detail && <small>{detail}</small>}
           </div>
         ))}
