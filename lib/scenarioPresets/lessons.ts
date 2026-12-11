@@ -60,4 +60,18 @@ export const lessons = [
     takeaway:
       "The RILA rules affect only the share allocated to it. The mix can soften losses or limit gains.",
   },
+  {
+    title: "How do different strategies work together?",
+    view: "allocation",
+    market: -0.18,
+    objective: "See how different one-year rules contribute to the same hypothetical allocation.",
+    takeaway: "Each strategy applies its own terms. Its weight determines how much it moves the combined result.",
+  },
+  {
+    title: "How does downside protection affect compounding?",
+    view: "cycle",
+    market: 0,
+    objective: "Follow both investments through the same hypothetical market path.",
+    takeaway: "Smaller losses can leave more invested for a recovery. Caps and other limits can also leave the RILA behind in a strong market.",
+  },
 ] as const;

@@ -2,10 +2,9 @@ import "./globals.css";
 import { ReactNode } from "react";
 
 export const metadata = {
-  icons: { icon: "/sca-logo.png" },
-  title: "RILA Education | Spence, Cassidy & Associates",
+  title: "RILA Education",
   description:
-    "Explore hypothetical RILA crediting terms, compare strategies, model portfolio allocations, and understand liquidity.",
+    "Explore hypothetical RILA strategies, build allocations, and compare annual and multi-year crediting across market cycles.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

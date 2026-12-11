@@ -26,6 +26,7 @@ export function StrategyPicker({
             if (selected)
               onChange({
                 ...termsFromStrategy(selected, {}),
+                index: terms.index,
                 creditingPeriodMonths: terms.creditingPeriodMonths,
               });
           }}

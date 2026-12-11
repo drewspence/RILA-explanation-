@@ -62,6 +62,7 @@ export function ReturnBars({
   guides = [],
   buffer,
   annotation,
+  endingFormatter = (value) => currency(value, true),
 }: {
   title: string;
   series: Series[];
@@ -69,6 +70,7 @@ export function ReturnBars({
   guides?: Guide[];
   buffer?: number;
   annotation?: ReactNode;
+  endingFormatter?: (value: number) => string;
 }) {
   const [heldExtent, setHeldExtent] = useState(focusExtent);
   const rates = [
@@ -197,7 +199,7 @@ export function ReturnBars({
               {signedPct(rate)} return. Ending value{" "}
             </span>
             <strong data-testid={`chart-${id}-ending`}>
-              {currency(ending, true)}
+              {endingFormatter(ending)}
             </strong>
             {rate === 0 && zeroNote && (
               <span className="sr-only">{zeroNote}.</span>

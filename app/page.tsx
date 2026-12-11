@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -28,14 +27,32 @@ import { Scenario } from "@/components/education/Scenario";
 import { ScenarioTable } from "@/components/education/ScenarioTable";
 import { TermPresets } from "@/components/education/TermPresets";
 import { Timing } from "@/components/education/Timing";
+import {
+  CreditingTermComparison,
+  initialSingleAllocation,
+  SingleYearAllocation,
+  type SingleAllocationAssumptions,
+} from "@/components/illustrations/AllocationTools";
+import { initialMarketCycle, type MarketCycleAssumptions } from "@/components/illustrations/MarketPathEditor";
+import { MarketCycleSimulator } from "@/components/illustrations/MarketCycleSimulator";
+import { annualExample, mixedAllocationExample } from "@/lib/scenarioPresets/marketCycles";
+import type { RenewalTerms } from "@/lib/calculations/creditingPaths";
 
 const views = [
   { id: "explore", name: "Explore" },
   { id: "compare", name: "Compare" },
+  { id: "allocation", name: "Build an Allocation" },
   { id: "portfolio", name: "Portfolio" },
   { id: "timing", name: "Timing & liquidity" },
+  { id: "cycle", name: "Market Cycle Simulator" },
+  { id: "crediting", name: "Crediting Term Comparison" },
 ] as const;
 type View = (typeof views)[number]["id"];
+const toolTitles = {
+  allocation: ["Build a one-year allocation", "Combine hypothetical strategies and see what each contributes to the same investment."],
+  cycle: ["Follow the money through a market cycle", "Edit the market path to see how an index and an annually renewing RILA compound."],
+  crediting: ["Compare crediting terms", "Compare when each strategy credits and what a mix could be worth at a shared maturity."],
+} as const;
 
 const defaultComparison: [RilaProductTerms, RilaProductTerms] = [
   { ...educationalProduct, id: "performanceCap" },
@@ -57,6 +74,11 @@ const defaults = {
   terms: educationalProduct,
   comparison: defaultComparison,
   portfolio: defaultPortfolio,
+  singleAllocation: initialSingleAllocation,
+  marketCycle: initialMarketCycle,
+  cycleTerms: annualExample,
+  cycleRenewals: {} as RenewalTerms,
+  termSlices: mixedAllocationExample,
 };
 
 async function leaveFullscreen() {
@@ -89,6 +111,8 @@ export default function HomePage() {
   const lessonIndex = guide?.index ?? 0;
   const lesson = lessons[lessonIndex];
   const currentView = guidance ? lesson.view : view;
+  const isMulti = currentView === "cycle" || currentView === "crediting";
+  const advanced = currentView === "allocation" || isMulti;
   const state = guide?.assumptions ?? workspace;
   const advisor = guidance ? adjusting : settings;
   const { terms, investment, market, comparison, portfolio } = state;
@@ -132,6 +156,29 @@ export default function HomePage() {
         { ...comparison[1], creditingPeriodMonths: years * 12 },
       ],
     });
+  }
+
+  function patchAllocation(values: Partial<SingleAllocationAssumptions>) {
+    patch({ singleAllocation: { ...state.singleAllocation, ...values } });
+  }
+
+  function patchMarketCycle(values: Partial<MarketCycleAssumptions>) {
+    patch({ marketCycle: { ...state.marketCycle, ...values } });
+  }
+
+  function selectView(next: View) {
+    setView(next);
+    window.scrollTo(0, 0);
+  }
+
+  function toggleAdvisor() {
+    setSettings(!settings);
+    if (!settings && advanced) {
+      if (focusFrame.current !== undefined) cancelAnimationFrame(focusFrame.current);
+      focusFrame.current = requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>("#tool-advisor > summary")?.focus();
+      });
+    }
   }
 
   const focusAfterRender = useCallback(
@@ -235,7 +282,9 @@ export default function HomePage() {
 
   const title = guidance
     ? lesson.title
-    : currentView === "compare"
+    : advanced
+      ? toolTitles[currentView as keyof typeof toolTitles][0]
+      : currentView === "compare"
       ? "Compare strategy trade-offs"
       : currentView === "portfolio"
         ? "Model a portfolio allocation"
@@ -248,7 +297,9 @@ export default function HomePage() {
               : "How a RILA buffer works";
   const description = guidance
     ? lesson.objective
-    : currentView === "compare"
+    : advanced
+      ? toolTitles[currentView as keyof typeof toolTitles][1]
+      : currentView === "compare"
       ? "Start with one index return. See how two sets of terms change the outcome."
       : currentView === "portfolio"
         ? "Move a share of a hypothetical portfolio into a RILA and see how it changes the result."
@@ -258,7 +309,7 @@ export default function HomePage() {
 
   return (
     <main
-      className={`education-app ${focus ? "focus-app" : ""} ${guidance ? "guided-app" : ""} ${currentView === "explore" ? "explore-app" : currentView === "compare" ? "compare-app" : ""}`}
+      className={`education-app ${focus ? "focus-app" : ""} ${guidance ? "guided-app" : ""} ${currentView === "explore" ? "explore-app" : currentView === "compare" ? "compare-app" : ""} ${advanced ? "tool-app" : ""}`}
       data-testid="app-root"
     >
       <a className="skip-link" href="#interactive-explanation">
@@ -268,34 +319,19 @@ export default function HomePage() {
         <button
           type="button"
           className="app-brand"
-          aria-label="Spence, Cassidy & Associates · Explore RILAs"
+          aria-label="RILA Education home"
           onClick={() => {
             if (guidance) exitGuide();
             if (focus) exitImmersive("focus");
-            setView("explore");
-            window.scrollTo(0, 0);
+            selectView("explore");
           }}
         >
-          <Image
-            src="/sca-logo.png"
-            alt="Spence, Cassidy & Associates"
-            width={150}
-            height={41}
-            priority
-          />
+          <span>RILA Education</span>
         </button>
         {!guidance && !focus && (
-          <nav className="view-nav" aria-label="Illustrations">
-            {views.map(({ id, name }) => (
-              <button
-                type="button"
-                key={id}
-                aria-current={view === id ? "page" : undefined}
-                onClick={() => setView(id)}
-              >
-                {name}
-              </button>
-            ))}
+          <nav className="tool-switch" aria-label="Education tools">
+            <button type="button" aria-current={!isMulti ? "true" : undefined} onClick={() => { if (isMulti) selectView("explore"); }}>Single-Year RILA</button>
+            <button type="button" aria-current={isMulti ? "true" : undefined} onClick={() => { if (!isMulti) selectView("cycle"); }}>Multi-Year RILA</button>
           </nav>
         )}
         {guidance && (
@@ -350,7 +386,7 @@ export default function HomePage() {
                   type="button"
                   className="quiet-button"
                   aria-expanded={settings}
-                  onClick={() => setSettings(!settings)}
+                  onClick={toggleAdvisor}
                 >
                   <Settings2 size={17} /> Advisor settings
                 </button>
@@ -378,11 +414,11 @@ export default function HomePage() {
                 type="button"
                 className="quiet-button"
                 aria-expanded={settings}
-                onClick={() => setSettings(!settings)}
+                onClick={toggleAdvisor}
               >
                 <Settings2 size={17} /> Advisor settings
               </button>
-              {(view === "explore" || view === "compare") && (
+              {(view === "explore" || view === "compare" || advanced) && (
                 <button
                   type="button"
                   className="secondary-button"
@@ -404,6 +440,17 @@ export default function HomePage() {
           )}
         </div>
       </header>
+
+      {!guidance && !focus && (
+        <nav className="view-nav tool-view-nav" aria-label="Illustrations">
+          {views.filter(({ id }) => (id === "cycle" || id === "crediting") === isMulti).map(({ id, name }) => (
+            <button type="button" key={id} data-support={id === "portfolio" || id === "timing"}
+              aria-current={view === id ? "page" : undefined} onClick={() => selectView(id)}>
+              {name}
+            </button>
+          ))}
+        </nav>
+      )}
 
       <section className="intro" id="interactive-explanation">
         <div className="intro-topline">
@@ -434,7 +481,9 @@ export default function HomePage() {
           <div>
             <h1 ref={headingRef} tabIndex={-1}>
               {focus
-                ? currentView === "compare"
+                ? advanced
+                  ? title
+                  : currentView === "compare"
                   ? "Compare strategy outcomes"
                   : "Explore the return"
                 : title}
@@ -456,7 +505,7 @@ export default function HomePage() {
         </p>
       )}
 
-      {advisor && (
+      {advisor && !advanced && (
         <section
           className="advisor-workspace"
           aria-label="Advisor configuration"
@@ -589,6 +638,18 @@ export default function HomePage() {
             outcome={outcome}
             initialStage={guidance ? 1 : 0}
           />
+        )}
+        {currentView === "allocation" && (
+          <SingleYearAllocation state={state.singleAllocation} onChange={patchAllocation} advisor={advisor} focus={focus} />
+        )}
+        {currentView === "cycle" && (
+          <MarketCycleSimulator state={state.marketCycle} terms={state.cycleTerms} renewals={state.cycleRenewals}
+            onMarketChange={patchMarketCycle} onTermsChange={(cycleTerms) => patch({ cycleTerms })}
+            onRenewalChange={(cycleRenewals) => patch({ cycleRenewals })} advisor={advisor} focus={focus} />
+        )}
+        {currentView === "crediting" && (
+          <CreditingTermComparison state={state.marketCycle} slices={state.termSlices} onMarketChange={patchMarketCycle}
+            onSlicesChange={(termSlices) => patch({ termSlices })} advisor={advisor} focus={focus} />
         )}
       </div>
 
