@@ -2,7 +2,7 @@ import { StrategyInputs } from "@/types/strategy";
 
 import { calculateDollarReturn } from "./education";
 
-export const performanceWithCap = (r: number, { buffer = 0.1, cap = 0.12 }: StrategyInputs) => {
+export const performanceWithCap = (r: number, { buffer = 0.1, cap = 0.15 }: StrategyInputs) => {
   if (r >= 0) return Math.min(r, cap);
   return Math.abs(r) <= buffer ? 0 : r + buffer;
 };

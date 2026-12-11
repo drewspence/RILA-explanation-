@@ -1,12 +1,6 @@
 export function Disclosures() {
   return (
     <footer className="disclosures">
-      <p>
-        <strong>Educational illustration.</strong> Hypothetical examples, not a
-        recommendation, forecast or projection. A RILA can lose money.
-        Protection is limited and generally applies at the end of a defined
-        crediting period.
-      </p>
       <details>
         <summary>Important considerations &amp; assumptions</summary>
         <div className="disclosure-body">
@@ -42,7 +36,7 @@ export function Disclosures() {
             materials with your advisor before investing.
           </p>
           <p>
-            Sources:{" "}
+            Read more from{" "}
             <a
               href="https://www.investor.gov/introduction-investing/investing-basics/glossary/registered-index-linked-annuity-rila"
               target="_blank"
