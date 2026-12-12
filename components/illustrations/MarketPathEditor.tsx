@@ -8,7 +8,6 @@ import { NumberField } from "@/components/education/NumberField";
 export type MarketCycleAssumptions = {
   investment: number;
   horizon: number;
-  preset: number | null;
   path: number[];
   independent: boolean;
   indexPaths: Record<string, number[]>;
@@ -17,7 +16,6 @@ export type MarketCycleAssumptions = {
 export const initialMarketCycle: MarketCycleAssumptions = {
   investment: 100000,
   horizon: 6,
-  preset: 0,
   path: [...marketCycles[0].rates, ...Array<number>(6).fill(0)],
   independent: false,
   indexPaths: {},
@@ -38,17 +36,14 @@ export function MarketPathEditor({ state, onChange, indexIds, compact = false }:
   const index = indexIds.includes(selectedIndex) ? selectedIndex : indexIds[0];
   const rates = returnsForIndex(state, index);
   const scale = Math.max(.3, ...rates.map(Math.abs));
-  const selectedPreset = state.independent && state.indexPaths[index] ? null : state.preset;
+  const selectedPreset = marketCycles.findIndex((cycle) =>
+    rates.every((rate, year) => rate === (cycle.rates[year] ?? 0)),
+  );
 
   function applyPreset(value: string) {
-    if (value === "custom") {
-      onChange({ preset: null });
-      return;
-    }
     const preset = Number(value);
     onChange({
       path: [...marketCycles[preset].rates, ...Array<number>(6).fill(0)],
-      preset,
       indexPaths: {},
     });
   }
@@ -57,7 +52,7 @@ export function MarketPathEditor({ state, onChange, indexIds, compact = false }:
     const source = state.independent ? state.indexPaths[index] ?? state.path : state.path;
     const path = source.map((previous, i) => i === year ? rate : previous);
     if (state.independent) onChange({ indexPaths: { ...state.indexPaths, [index]: path } });
-    else onChange({ path, preset: null });
+    else onChange({ path });
   }
 
   return (
@@ -65,9 +60,9 @@ export function MarketPathEditor({ state, onChange, indexIds, compact = false }:
       <div className="path-controls">
         <label className="select-field path-preset">
           Hypothetical market path
-          <select value={selectedPreset ?? "custom"} onChange={(event) => applyPreset(event.target.value)}>
+          <select value={selectedPreset < 0 ? "custom" : selectedPreset} onChange={(event) => applyPreset(event.target.value)}>
             {marketCycles.map(({ name }, index) => <option key={name} value={index}>{name}</option>)}
-            <option value="custom">Custom market path</option>
+            <option value="custom" disabled>Custom market path</option>
           </select>
         </label>
         <NumberField label="Starting investment" value={state.investment} onChange={(investment) => onChange({ investment })} min={1} max={1e9} suffix="USD" />

@@ -173,10 +173,14 @@ export default function HomePage() {
 
   function toggleAdvisor() {
     setSettings(!settings);
-    if (!settings && advanced) {
+    if (!settings) {
       if (focusFrame.current !== undefined) cancelAnimationFrame(focusFrame.current);
       focusFrame.current = requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>("#tool-advisor > summary")?.focus();
+        const panel = document.querySelector<HTMLElement>(
+          advanced ? "#tool-advisor > summary" : ".advisor-workspace",
+        );
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView({ block: "start" });
       });
     }
   }
@@ -508,6 +512,7 @@ export default function HomePage() {
       {advisor && !advanced && (
         <section
           className="advisor-workspace"
+          tabIndex={-1}
           aria-label="Advisor configuration"
         >
           <div className="advisor-toolbar">
@@ -640,16 +645,16 @@ export default function HomePage() {
           />
         )}
         {currentView === "allocation" && (
-          <SingleYearAllocation state={state.singleAllocation} onChange={patchAllocation} advisor={advisor} focus={focus} />
+          <SingleYearAllocation state={state.singleAllocation} onChange={patchAllocation} advisor={advisor} onAdvisorChange={guidance ? setAdjusting : setSettings} focus={focus} />
         )}
         {currentView === "cycle" && (
           <MarketCycleSimulator state={state.marketCycle} terms={state.cycleTerms} renewals={state.cycleRenewals}
             onMarketChange={patchMarketCycle} onTermsChange={(cycleTerms) => patch({ cycleTerms })}
-            onRenewalChange={(cycleRenewals) => patch({ cycleRenewals })} advisor={advisor} focus={focus} />
+            onRenewalChange={(cycleRenewals) => patch({ cycleRenewals })} advisor={advisor} onAdvisorChange={guidance ? setAdjusting : setSettings} focus={focus} />
         )}
         {currentView === "crediting" && (
           <CreditingTermComparison state={state.marketCycle} slices={state.termSlices} onMarketChange={patchMarketCycle}
-            onSlicesChange={(termSlices) => patch({ termSlices })} advisor={advisor} focus={focus} />
+            onSlicesChange={(termSlices) => patch({ termSlices })} advisor={advisor} onAdvisorChange={guidance ? setAdjusting : setSettings} focus={focus} />
         )}
       </div>
 

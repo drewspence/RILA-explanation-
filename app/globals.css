@@ -2516,7 +2516,7 @@ input[type="range"]::-moz-range-thumb {
   border-bottom: 1px solid var(--line);
   text-align: center;
   padding: 8px 5px;
-  min-width: 63px;
+  min-width: 78px;
 }
 .maturity-table th:first-child {
   text-align: left;
@@ -2591,4 +2591,47 @@ input[type="range"]::-moz-range-thumb {
   .tool-switch button { padding-inline: 8px; }
   .growth-graph, .growth-years { margin-right: 7px; }
   .annual-markets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.table-hint {
+  margin-top: 10px;
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.maturity-scroll, .tool-table {
+  max-width: 100%;
+  scrollbar-color: #53697b #e9edf0;
+}
+.plan-editor > summary, .advisor-workspace {
+  scroll-margin-top: 14px;
+}
+.plan-editor[open] > summary {
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 1030px) {
+  .education-app:not(.guided-app):not(.focus-app) .app-header {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding-block: 10px;
+  }
+  .app-header .tool-switch { margin: 0; }
+}
+@media (max-width: 710px) {
+  .education-app:not(.guided-app):not(.focus-app) .app-header {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .app-header:has(.tool-switch) .header-actions {
+    justify-self: stretch;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .app-header:has(.tool-switch) .header-actions button {
+    flex: 1 1 auto;
+    padding-inline: 5px;
+  }
+  .app-header .tool-switch { justify-self: stretch; }
+  .tool-switch button { flex: 1; }
 }

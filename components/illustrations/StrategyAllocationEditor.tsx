@@ -55,7 +55,7 @@ export function RenewalEditor({ terms, renewals, horizon, onChange }: {
               else delete next[start];
               onChange(next);
             }} />
-            Use different terms starting in year {start}
+            Renewal override — {period === 1 ? `Year ${start}` : `Years ${start}–${start + period - 1}`} only
           </label>
           {renewals[start] && (
             <StrategyPicker
@@ -70,12 +70,13 @@ export function RenewalEditor({ terms, renewals, horizon, onChange }: {
   );
 }
 
-export function StrategyAllocationEditor({ slices, onChange, investment, horizon, advisor, mixedExample }: {
+export function StrategyAllocationEditor({ slices, onChange, investment, horizon, advisor, onAdvisorChange, mixedExample }: {
   slices: AllocationSlice[];
   onChange: (slices: AllocationSlice[]) => void;
   investment: number;
   horizon: number;
   advisor: boolean;
+  onAdvisorChange: (open: boolean) => void;
   mixedExample?: () => void;
 }) {
   const [dollars, setDollars] = useState(false);
@@ -103,7 +104,8 @@ export function StrategyAllocationEditor({ slices, onChange, investment, horizon
   }
 
   return (
-    <details className="reading-details plan-editor" id="tool-advisor" open={advisor || undefined}>
+    <details className="reading-details plan-editor" id="tool-advisor" open={advisor}
+      onToggle={(event) => onAdvisorChange(event.currentTarget.open)}>
       <summary>Configure allocations and crediting terms</summary>
       <div className="plan-editor-toolbar">
         <div className="plan-editor-buttons">

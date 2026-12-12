@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollableTable } from "./ScrollableTable";
+
 import {
   modelCreditingPath,
   modelStrategyAllocation,
@@ -75,7 +77,7 @@ function StrategyResults({ model, multi = false }: { model: AllocationModel; mul
     <div className="tool-section">
       <h2>What each strategy contributes</h2>
       <p className="tool-muted">Contribution is the gain or loss as a share of the entire starting investment.</p>
-      <div className="data-table-wrap tool-table" tabIndex={0} role="region" aria-label="Returns and contributions by strategy">
+      <ScrollableTable label="Returns and contributions by strategy">
         <table className="data-table">
           <thead><tr><th scope="col">Strategy</th><th scope="col">Allocated</th><th scope="col">{multi ? "Total return" : "Credited return"}</th><th scope="col">Ending value</th><th scope="col">Gain or loss</th><th scope="col">Contribution</th></tr></thead>
           <tbody>{model.allocations.map((slice) => (
@@ -89,15 +91,16 @@ function StrategyResults({ model, multi = false }: { model: AllocationModel; mul
             </tr>
           ))}</tbody>
         </table>
-      </div>
+      </ScrollableTable>
     </div>
   );
 }
 
-export function SingleYearAllocation({ state, onChange, advisor, focus }: {
+export function SingleYearAllocation({ state, onChange, advisor, onAdvisorChange, focus }: {
   state: SingleAllocationAssumptions;
   onChange: (patch: Partial<SingleAllocationAssumptions>) => void;
   advisor: boolean;
+  onAdvisorChange: (open: boolean) => void;
   focus: boolean;
 }) {
   const { slices, investment, market, independent, indexReturns } = state;
@@ -149,7 +152,7 @@ export function SingleYearAllocation({ state, onChange, advisor, focus }: {
           </div>
         ) : <p className="tool-section allocation-incomplete">Enter allocations totaling 100% to see the combined chart.</p>}
       </div>
-      {(!focus || advisor) && <StrategyAllocationEditor slices={slices} onChange={(slices) => onChange({ slices })} investment={investment} horizon={1} advisor={advisor} />}
+      {(!focus || advisor) && <StrategyAllocationEditor slices={slices} onChange={(slices) => onChange({ slices })} investment={investment} horizon={1} advisor={advisor} onAdvisorChange={onAdvisorChange} />}
       {!focus && <StrategyResults model={model} />}
       <IllustrationDisclosures />
     </section>
@@ -162,7 +165,7 @@ function MaturityTimeline({ allocations, horizon }: { allocations: SliceResult[]
     <div className="tool-section">
       <h2>When each strategy credits</h2>
       <p className="tool-muted">Each dot marks a completed crediting period. An open term has no illustrated interim contract value.</p>
-      <div className="maturity-scroll" tabIndex={0} role="region" aria-label="Crediting schedule by year">
+      <ScrollableTable className="maturity-scroll" label="Crediting schedule by year">
         <table className="maturity-table">
           <thead><tr><th scope="col">Strategy</th>{years.map((year) => <th scope="col" key={year}>Year {year}</th>)}</tr></thead>
           <tbody>{allocations.map((slice, index) => (
@@ -182,7 +185,7 @@ function MaturityTimeline({ allocations, horizon }: { allocations: SliceResult[]
             </tr>
           ))}</tbody>
         </table>
-      </div>
+      </ScrollableTable>
       {allocations.some(({ pendingYears }) => pendingYears > 0) && (
         <p className="timing-pending">An open term is valued only at its next maturity. Change the horizon to a shared maturity to view a complete combined value.</p>
       )}
@@ -190,12 +193,13 @@ function MaturityTimeline({ allocations, horizon }: { allocations: SliceResult[]
   );
 }
 
-export function CreditingTermComparison({ state, slices, onMarketChange, onSlicesChange, advisor, focus }: {
+export function CreditingTermComparison({ state, slices, onMarketChange, onSlicesChange, advisor, onAdvisorChange, focus }: {
   state: MarketCycleAssumptions;
   slices: AllocationSlice[];
   onMarketChange: (patch: Partial<MarketCycleAssumptions>) => void;
   onSlicesChange: (slices: AllocationSlice[]) => void;
   advisor: boolean;
+  onAdvisorChange: (open: boolean) => void;
   focus: boolean;
 }) {
   const indices = [...new Set(slices.map(({ terms }) => terms.index.id))];
@@ -238,7 +242,7 @@ export function CreditingTermComparison({ state, slices, onMarketChange, onSlice
       <MaturityTimeline allocations={model.allocations} horizon={state.horizon} />
       <MarketPathEditor state={state} onChange={onMarketChange} indexIds={indices} compact={focus} />
       {(!focus || advisor) && (
-        <StrategyAllocationEditor slices={slices} onChange={onSlicesChange} investment={state.investment} horizon={state.horizon} advisor={advisor} mixedExample={() => onSlicesChange(mixedAllocationExample)} />
+        <StrategyAllocationEditor slices={slices} onChange={onSlicesChange} investment={state.investment} horizon={state.horizon} advisor={advisor} onAdvisorChange={onAdvisorChange} mixedExample={() => onSlicesChange(mixedAllocationExample)} />
       )}
       {!focus && <StrategyResults model={model} multi />}
       <IllustrationDisclosures renewal />

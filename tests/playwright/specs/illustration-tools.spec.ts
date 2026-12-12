@@ -47,15 +47,21 @@ test("the cycle follows the sample, expands an annual credit and illustrates a b
   await page.getByLabel("Year 3 return", { exact: true }).fill("-20");
   await expect(page.getByTestId("live-credit-bar-label")).toHaveText("-10%");
   await expect(page.getByLabel("Hypothetical market path")).toHaveValue("custom");
+  await page.getByLabel("Year 3 return", { exact: true }).fill("-15");
+  await expect(page.locator(".path-preset option:checked")).toHaveText("Repeated market declines");
   await page.getByLabel("Hypothetical market path").selectOption({ label: "Strong bull market" });
   await expect(page.getByText("Index reference finishes ahead")).toBeVisible();
 
   await page.getByText(/Configure annual strategy ·/).click();
   await page.getByText("Future renewal terms", { exact: true }).click();
   await page.getByText("Year 2 · Starting terms", { exact: true }).click();
-  await page.getByLabel("Use different terms starting in year 2").check();
+  await page.getByLabel("Renewal override — Year 2 only").check();
   await page.locator(".renewal-editor").getByLabel("Upside cap", { exact: true }).fill("5");
   await expect(page.getByRole("row", { name: /^Year 2 / })).toContainText("+5%");
+  await page.getByLabel("Hypothetical market path").selectOption("0");
+  await page.locator(".renewal-editor").getByLabel("Upside cap", { exact: true }).fill("10");
+  await expect(page.getByTestId("cycle-rila-ending")).toHaveText("$118,973.25");
+  await expect(page.getByRole("row", { name: /^Year 4 / })).toContainText("+15%");
   await expectNoHorizontalOverflow(page);
 });
 
@@ -89,4 +95,48 @@ test("the presentation includes one-year allocation and market cycle lessons", a
   await expect(page.getByTestId("cycle-rila-ending")).toHaveText("$124,381.13");
   await page.getByRole("button", { name: "Finish presentation" }).click();
   await expect(page.getByRole("button", { name: "Explore", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
+test("term tables reveal overflow and advisor controls open in view", async ({ page }, testInfo) => {
+  const sizes = {
+    "chromium-desktop": { width: 1280, height: 720 },
+    "chromium-tablet": { width: 800, height: 900 },
+    "chromium-mobile": { width: 390, height: 844 },
+  };
+  await page.setViewportSize(sizes[testInfo.project.name as keyof typeof sizes]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Multi-Year RILA", exact: true }).click();
+  await page.getByRole("button", { name: "Crediting Term Comparison" }).click();
+  const actions = page.locator(".header-actions button");
+  const tops = await actions.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
+  await expectNoHorizontalOverflow(page);
+
+  for (const horizon of ["6", "12"]) {
+    await page.getByLabel("Horizon", { exact: true }).fill(horizon);
+    for (const [name, last] of [
+      ["Crediting schedule by year", `Year ${horizon}`],
+      ["Returns and contributions by strategy", "Contribution"],
+    ]) {
+      const region = page.getByRole("region", { name });
+      await region.scrollIntoViewIfNeeded();
+      const overflow = await region.evaluate(el => el.scrollWidth > el.clientWidth);
+      if (overflow) {
+        await expect(region).toHaveAccessibleDescription(/Scroll sideways/);
+        await region.focus();
+        await region.press("End");
+      }
+      await expect(region.getByRole("columnheader", { name: last, exact: true })).toBeInViewport({ ratio: 0.99 });
+    }
+  }
+  await page.getByLabel("Horizon", { exact: true }).fill("6");
+  const settings = page.getByRole("button", { name: "Advisor settings" });
+  await settings.click();
+  const panel = page.locator("#tool-advisor");
+  await expect(panel.getByLabel("Enter allocations in")).toBeInViewport();
+  await panel.locator(":scope > summary").click();
+  await expect(settings).toHaveAttribute("aria-expanded", "false");
+  await settings.click();
+  await expect(panel.getByLabel("Enter allocations in")).toBeInViewport();
+  await expectNoHorizontalOverflow(page);
 });

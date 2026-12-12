@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollableTable } from "./ScrollableTable";
+
 import { useState } from "react";
 import { modelCreditingPath, type RenewalTerms } from "@/lib/calculations/creditingPaths";
 import { pct, signedPct } from "@/lib/formatters";
@@ -13,14 +15,15 @@ import { IllustrationDisclosures } from "./IllustrationDisclosures";
 import { MarketPathEditor, returnsForIndex, type MarketCycleAssumptions } from "./MarketPathEditor";
 import { IndexPicker, RenewalEditor } from "./StrategyAllocationEditor";
 
-export function MarketCycleSimulator({ state, terms, renewals, onMarketChange, onTermsChange, onRenewalChange, advisor = false, focus = false }: {
+export function MarketCycleSimulator({ state, terms, renewals, onMarketChange, onTermsChange, onRenewalChange, advisor, onAdvisorChange, focus = false }: {
   state: MarketCycleAssumptions;
   terms: RilaProductTerms;
   renewals: RenewalTerms;
   onMarketChange: (patch: Partial<MarketCycleAssumptions>) => void;
   onTermsChange: (terms: RilaProductTerms) => void;
   onRenewalChange: (renewals: RenewalTerms) => void;
-  advisor?: boolean;
+  advisor: boolean;
+  onAdvisorChange: (open: boolean) => void;
   focus?: boolean;
 }) {
   const [year, setYear] = useState(1);
@@ -50,7 +53,8 @@ export function MarketCycleSimulator({ state, terms, renewals, onMarketChange, o
         <MarketPathEditor state={state} onChange={onMarketChange} indexIds={[terms.index.id]} compact={focus} />
       </div>
       {(!focus || advisor) && (
-        <details className="reading-details plan-editor" id="tool-advisor" open={advisor || undefined}>
+        <details className="reading-details plan-editor" id="tool-advisor" open={advisor}
+          onToggle={(event) => onAdvisorChange(event.currentTarget.open)}>
           <summary>Configure annual strategy · {protectionLabel(terms)} · {upsideLabel(terms)}</summary>
           <IndexPicker value={terms.index.id} onChange={(index) => onTermsChange({ ...terms, index })} />
           <StrategyPicker label="Annual crediting methodology" terms={terms} onChange={onTermsChange} />
@@ -60,7 +64,7 @@ export function MarketCycleSimulator({ state, terms, renewals, onMarketChange, o
       {!focus && <div className="tool-section">
         <h2>Annual return breakdown</h2>
         <p className="tool-muted">Select a year to see how its index move became a credit or loss. Dollar changes use the RILA balance at the start of that year.</p>
-        <div className="data-table-wrap tool-table" tabIndex={0} role="region" aria-label="Annual credits and balances by year">
+        <ScrollableTable label="Annual credits and balances by year">
           <table className="data-table">
             <thead><tr><th scope="col">Year</th><th scope="col">Beginning value</th><th scope="col">Index return</th><th scope="col">RILA return</th><th scope="col">Loss mitigated</th><th scope="col">Upside forgone</th><th scope="col">Gain or loss</th><th scope="col">Ending value</th></tr></thead>
             <tbody>{path.events.map(({ endYear, beginningValue, outcome }) => (
@@ -76,7 +80,7 @@ export function MarketCycleSimulator({ state, terms, renewals, onMarketChange, o
               </tr>
             ))}</tbody>
           </table>
-        </div>
+        </ScrollableTable>
       </div>}
       {(!focus || advisor) && (
         <details className="reading-details plan-editor year-detail" open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>

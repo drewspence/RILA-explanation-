@@ -123,6 +123,7 @@ test("separates participation and cap reductions and shows eligible negative tri
     "$12,500",
   );
   await expect(page.getByTestId("cap-reduction-dollars")).toHaveCount(0);
+  await expect(page.getByText("Above cap · not credited", { exact: true })).toHaveCount(0);
   await page.getByLabel("Participation rate", { exact: true }).fill("80");
   await page.getByTestId("market-number").fill("30");
   await expect(page.getByTestId("participation-adjustment-dollars")).toHaveText(
