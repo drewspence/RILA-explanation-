@@ -1,4 +1,5 @@
 "use client";
+import { LockWalkthrough } from "@/components/education/LockWalkthrough";
 
 import { ScrollableTable } from "./ScrollableTable";
 
@@ -154,6 +155,7 @@ export function SingleYearAllocation({ state, onChange, advisor, onAdvisorChange
       </div>
       {(!focus || advisor) && <StrategyAllocationEditor slices={slices} onChange={(slices) => onChange({ slices })} investment={investment} horizon={1} advisor={advisor} onAdvisorChange={onAdvisorChange} />}
       {!focus && <StrategyResults model={model} />}
+      {!focus && <LockWalkthrough />}
       <IllustrationDisclosures />
     </section>
   );
@@ -245,6 +247,7 @@ export function CreditingTermComparison({ state, slices, onMarketChange, onSlice
         <StrategyAllocationEditor slices={slices} onChange={onSlicesChange} investment={state.investment} horizon={state.horizon} advisor={advisor} onAdvisorChange={onAdvisorChange} mixedExample={() => onSlicesChange(mixedAllocationExample)} />
       )}
       {!focus && <StrategyResults model={model} multi />}
+      {!focus && <LockWalkthrough />}
       <IllustrationDisclosures renewal />
     </section>
   );

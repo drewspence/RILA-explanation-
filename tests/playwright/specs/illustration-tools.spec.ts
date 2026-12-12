@@ -140,3 +140,20 @@ test("term tables reveal overflow and advisor controls open in view", async ({ p
   await expect(panel.getByLabel("Enter allocations in")).toBeInViewport();
   await expectNoHorizontalOverflow(page);
 });
+
+test("lock walkthrough moves boundaries only on re-entry and leaves results unchanged", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Timing & liquidity" }).click();
+  await page.locator(".lock-demo summary").click();
+  await page.getByRole("button", { name: "2. Lock" }).click();
+  await expect(page.getByText("Lock at 110", { exact: true })).toBeVisible();
+  await expect(page.locator(".lock-line b")).toHaveText(["115", "100", "90"]);
+  await page.getByRole("button", { name: "3. Get back in" }).click();
+  await expect(page.locator(".lock-line b")).toHaveText(["115", "126.5", "100", "110", "90", "99"]);
+  await expectNoHorizontalOverflow(page);
+  await page.getByRole("button", { name: "Multi-Year RILA", exact: true }).click();
+  await page.locator(".lock-demo summary").click();
+  await page.getByRole("button", { name: "3. Get back in" }).click();
+  await expect(page.getByTestId("cycle-rila-ending")).toHaveText("$124,381.13");
+  await expectNoHorizontalOverflow(page);
+});

@@ -1,4 +1,5 @@
 "use client";
+import { LockWalkthrough } from "./LockWalkthrough";
 
 import { useState } from "react";
 import {
@@ -140,6 +141,7 @@ export function Timing({
         </aside>
       </div>
       <div className="timing-notes">
+        <LockWalkthrough />
         <details className="reading-details">
           <summary>
             Could a surrender charge still apply after a term ends?

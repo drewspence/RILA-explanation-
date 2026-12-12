@@ -1,4 +1,5 @@
 "use client";
+import { LockWalkthrough } from "@/components/education/LockWalkthrough";
 
 import { ScrollableTable } from "./ScrollableTable";
 
@@ -89,6 +90,7 @@ export function MarketCycleSimulator({ state, terms, renewals, onMarketChange, o
           <BufferVisual outcome={selectedEvent.outcome} terms={selectedEvent.terms} />
         </details>
       )}
+      {!focus && <LockWalkthrough />}
       <IllustrationDisclosures renewal />
     </section>
   );
