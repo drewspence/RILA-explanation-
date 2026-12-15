@@ -47,7 +47,7 @@ function readPresets(): Preset[] {
         !["buffer", "floor", "indexProtection"].includes(
           entry.terms.protection.kind,
         ) ||
-        !["cap", "participation", "trigger"].includes(entry.terms.upside.kind)
+        !["cap", "participation", "trigger", "dualDirection"].includes(entry.terms.upside.kind)
       )
         return false;
       if (

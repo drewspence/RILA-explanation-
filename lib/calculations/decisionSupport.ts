@@ -87,7 +87,7 @@ function boundaries(terms: RilaProductTerms): Boundary[] {
         : 0;
     result.push({ at, label: "Trigger starts" });
   }
-  if (upside.kind === "cap" && upside.participationRate > 0) {
+  if ((upside.kind === "cap" || upside.kind === "dualDirection") && upside.participationRate > 0) {
     result.push({
       at: upside.cap / upside.participationRate,
       label: "Cap reached",

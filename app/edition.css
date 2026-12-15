@@ -295,3 +295,16 @@
 .education-app:not(.meeting) .navigation { display: none; }
 .education-app:not(.meeting) .app-header { grid-template-columns: 1fr auto; }
 @media print { .navigation { display: none; } }
+
+.quick-terms .strategy-choice select { color: var(--strategy-a); font-size: 1rem; }
+@media (max-width: 1190px) {
+  .meeting .intro-heading:has(.strategy-choice) { display: grid; gap: 5px; }
+  .meeting .intro-heading:has(.strategy-choice) .illustration-label { border: 0; padding: 0; }
+  .meeting .intro-heading:has(.strategy-choice) .illustration-label p { display: inline; margin-left: 8px; }
+}
+@media (max-width: 759px) {
+  .quick-terms .strategy-choice { width: 100%; display: flex; }
+  .quick-terms .strategy-choice select { width: auto; padding-right: 24px; }
+  .quick-terms .strategy-choice svg { position: static; margin-left: -25px; }
+  .quick-terms .strategy-choice + * { border: 0; padding: 0; margin: 0; }
+}

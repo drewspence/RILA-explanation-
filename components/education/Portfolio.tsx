@@ -108,7 +108,7 @@ export function Portfolio({
             </strong>{" "}
 
             {result.rila.return > 0
-              ? " The separate trigger credit also contributes to the total difference."
+              ? " The positive RILA credit also contributes to the total difference."
               : ""}
           </>
         ) : market > 0 ? (

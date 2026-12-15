@@ -25,7 +25,9 @@ export function validateProductTerms(terms: RilaProductTerms) {
     range("Buffer", terms.protection.rate, 0, 1);
   if (terms.protection.kind === "floor")
     range("Floor", terms.protection.rate, -1, 0);
-  if (terms.upside.kind === "cap") {
+  if (terms.upside.kind === "dualDirection" && terms.protection.kind !== "buffer")
+    throw new RangeError("Dual Direction requires a buffer.");
+  if (terms.upside.kind === "cap" || terms.upside.kind === "dualDirection") {
     range("Cap", terms.upside.cap, 0);
     range("Participation", terms.upside.participationRate, 0);
   }
@@ -81,7 +83,7 @@ function downside(r: number, protection: ProtectionRule) {
 function upside(r: number, rule: UpsideRule) {
   if (rule.kind === "trigger") return rule.rate;
   const participated = calculateParticipation(r, rule.participationRate);
-  return rule.kind === "cap"
+  return rule.kind === "cap" || rule.kind === "dualDirection"
     ? calculateCap(participated, rule.cap)
     : participated;
 }
@@ -104,6 +106,11 @@ export function calculateEducationalOutcome(
     indexReturn >= -terms.protection.rate
   )
     rilaReturn = terms.upside.rate;
+  // The upside cap applies only to gains. Just beyond the buffer the
+  // reflected credit disappears and the ordinary excess loss applies.
+  if (terms.upside.kind === "dualDirection" && terms.protection.kind === "buffer" &&
+      indexReturn < 0 && indexReturn >= -terms.protection.rate)
+    rilaReturn = -indexReturn;
   // Normalize floating point residue for display and exact zero boundaries.
   if (Math.abs(rilaReturn) < Number.MAX_SAFE_INTEGER / 1e12) {
     rilaReturn = Math.round(rilaReturn * 1e12) / 1e12;
@@ -119,7 +126,7 @@ export function calculateEducationalOutcome(
       ? calculateParticipation(indexReturn, terms.upside.participationRate)
       : Math.max(0, indexReturn);
   const capReductionRate =
-    terms.upside.kind === "cap" && indexReturn > 0
+    (terms.upside.kind === "cap" || terms.upside.kind === "dualDirection") && indexReturn > 0
       ? Math.max(0, upsideBeforeCap - terms.upside.cap)
       : 0;
   const participationAdjustmentRate =
@@ -149,6 +156,8 @@ export function calculateEducationalOutcome(
 export function explainOutcome(terms: RilaProductTerms, o: EducationalOutcome) {
   const r = o.indexReturn;
   if (r < 0 && terms.protection.kind === "buffer") {
+    if (terms.upside.kind === "dualDirection" && r >= -terms.protection.rate)
+      return `The index fell ${pct(-r)} within the buffer. Dual Direction turns that decline into a ${pct(o.rilaReturn)} gain. Beyond the buffer, only the excess is lost.`;
     const loss = pct(o.investorLossRate);
     // Eight, eleven, eighteen and eighty through eighty-nine start with a vowel sound.
     const article = /^(?:8\d?|11|18)[.%]/.test(loss) ? "an" : "a";
@@ -168,11 +177,11 @@ export function explainOutcome(terms: RilaProductTerms, o: EducationalOutcome) {
     return `The index ${r === 0 ? "finished flat" : `gained ${pct(r)}`}. This trigger rule credits a fixed ${pct(o.rilaReturn)}.`;
   if (r === 0)
     return "The index finished flat. There is no index gain or loss to credit.";
-  if (terms.upside.kind === "cap" && o.capReductionRate > 0)
+  if ((terms.upside.kind === "cap" || terms.upside.kind === "dualDirection") && o.capReductionRate > 0)
     return `The index gained ${pct(r)}.${terms.upside.participationRate !== 1 ? ` At ${pct(terms.upside.participationRate)} participation, that becomes ${pct(o.upsideBeforeCap)} before the cap.` : ""} The ${pct(terms.upside.cap)} cap limits your credited return to ${pct(o.rilaReturn)}.`;
   if (terms.upside.participationRate !== 1)
     return `The index gained ${pct(r)}. At ${pct(terms.upside.participationRate)} participation, your credited return is ${pct(o.rilaReturn)}.`;
-  return `The index gained ${pct(r)}. Your credited return is ${pct(o.rilaReturn)}${terms.upside.kind === "cap" && r === terms.upside.cap ? ", exactly at the cap" : ""}.`;
+  return `The index gained ${pct(r)}. Your credited return is ${pct(o.rilaReturn)}${(terms.upside.kind === "cap" || terms.upside.kind === "dualDirection") && r === terms.upside.cap ? ", exactly at the cap" : ""}.`;
 }
 export function outcomeAccessibleSummary(o: EducationalOutcome) {
   return `Index return ${pct(o.indexReturn)}. RILA return ${pct(o.rilaReturn)}. Ending value ${currency(o.rilaEndingValue)}. Index loss mitigated ${currency(o.absorbedDollars)}. Your loss ${currency(o.investorLossDollars)}.`;

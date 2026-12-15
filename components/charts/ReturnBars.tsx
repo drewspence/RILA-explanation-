@@ -45,10 +45,10 @@ export function creditingGuides(terms: RilaProductTerms, strategy?: "A" | "B") {
       id: `${prefix}${upside.kind}-boundary`,
       side: "up",
       label:
-        upside.kind === "cap"
+        (upside.kind === "cap" || upside.kind === "dualDirection")
           ? `${pct(upside.cap)} cap`
           : `${pct(upside.rate)} trigger`,
-      rate: upside.kind === "cap" ? upside.cap : upside.rate,
+      rate: (upside.kind === "cap" || upside.kind === "dualDirection") ? upside.cap : upside.rate,
       strategy,
     });
   }

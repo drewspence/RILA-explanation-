@@ -320,7 +320,7 @@ export function CompareStrategies({
           </ul>
           <p className="comparison-note">
             Ranges describe the space between endpoints. Use the slider for the
-            exact result at a boundary. At a trigger jump, the filled point
+            exact result at a boundary. At a jump, the filled point
             shows the actual credit and the open point shows the nearby limit.
           </p>
         </details>

@@ -315,3 +315,23 @@ test("meeting controls update the illustration and carry through to settings", a
   await page.getByRole("button", { name: "Explore", exact: true }).click();
   await expect(page.getByTestId("live-ending-value")).toHaveText("$108,000");
 });
+
+test("meeting strategies distinguish a fixed credit from a reflected loss", async ({ page }) => {
+  await page.goto("/");
+  const strategy = page.getByRole("combobox", { name: "Strategy", exact: true });
+  const market = page.getByTestId("market-number");
+  const ending = page.getByTestId("live-ending-value");
+  await strategy.selectOption("dualPrecision");
+  for (const r of ["-10", "-5", "0", "25"]) {
+    await market.fill(r);
+    await expect(ending).toHaveText("$108,000");
+  }
+  await market.fill("-18");
+  await expect(ending).toHaveText("$92,000");
+  await strategy.selectOption("dualDirection");
+  for (const [r, result] of [["-18", "$92,000"], ["-10", "$110,000"], ["-5", "$105,000"], ["0", "$100,000"], ["25", "$115,000"]]) {
+    await market.fill(r);
+    await expect(ending).toHaveText(result);
+  }
+  await expectNoHorizontalOverflow(page);
+});

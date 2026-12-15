@@ -56,13 +56,13 @@ export function buildPayoffChartMeta(strategyId: StrategyId, inputs: StrategyInp
   ];
   const notes: string[] = [];
 
-  const hasBuffer = ["performanceCap", "performanceParticipation", "precision", "dualPrecision"].includes(strategyId);
+  const hasBuffer = ["performanceCap", "performanceParticipation", "precision", "dualPrecision", "dualDirection"].includes(strategyId);
   if (hasBuffer && buffer > 0) {
     zones.push({ kind: "buffer", x1: -buffer, x2: 0, label: `${(buffer * 100).toFixed(0)}% buffer`, labelPosition: "insideTopLeft" });
     notes.push(`The shaded buffer zone absorbs the first ${(buffer * 100).toFixed(0)}% of market loss.`);
   }
 
-  if (["performanceCap", "guard", "protectionCap"].includes(strategyId) && typeof cap === "number") {
+  if (["performanceCap", "guard", "protectionCap", "dualDirection"].includes(strategyId) && typeof cap === "number") {
     lines.push({ axis: "y", value: cap, label: "Cap", kind: "cap", labelPosition: "right" });
     zones.push({ kind: "cap", y1: cap, y2: PAYOFF_RANGE.max, label: "Cap zone", labelPosition: "insideTopRight" });
     notes.push(`Upside is capped at ${(cap * 100).toFixed(1)}%.`);
@@ -136,7 +136,7 @@ export function buildClientFriendlyScenarios(config: StrategyConfig, inputs: Str
         title: "Market down within buffer",
         market: withinBufferMarket,
         credited: config.calculate(withinBufferMarket, inputs),
-        note: config.id === "dualPrecision" ? "Buffer applies; trigger may still credit" : "Loss absorbed by buffer",
+        note: config.id === "dualDirection" ? "The decline becomes an equal gain" : config.id === "dualPrecision" ? "Buffer applies; trigger may still credit" : "Loss absorbed by buffer",
         referenceLine: { label: "Buffer", value: -buffer }
       },
       {

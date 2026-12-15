@@ -299,6 +299,8 @@ export default function HomePage() {
         ? "Portfolio mix"
         : currentView === "timing"
           ? "Crediting periods & liquidity"
+          : terms.upside.kind === "dualDirection" ? "How Dual Direction works"
+          : terms.upside.kind === "trigger" && terms.upside.condition === "withinBuffer" ? "How Dual Precision works"
           : terms.protection.kind === "floor"
             ? "How a RILA floor works"
             : terms.protection.kind === "indexProtection"

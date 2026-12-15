@@ -17,6 +17,10 @@ export function termLength(months: number) {
 
 export function upsideLabel(terms: RilaProductTerms) {
   const { upside } = terms;
+  if (upside.kind === "dualDirection")
+    return `Dual Direction · ${pct(upside.cap)} upside cap${upside.participationRate === 1 ? "" : " · " + pct(upside.participationRate) + " participation"}`;
+  if (upside.kind === "trigger" && upside.condition === "withinBuffer")
+    return `Dual Precision · ${pct(upside.rate)} fixed credit`;
   if (upside.kind === "trigger") return `${pct(upside.rate)} trigger`;
   if (upside.kind === "participation")
     return `${pct(upside.participationRate)} participation`;
@@ -48,6 +52,12 @@ export function ContextualTerms({ terms }: { terms: RilaProductTerms }) {
             </dd>
           </div>
         )}
+        {upside.kind === "dualDirection" && (
+          <div>
+            <dt>Dual Direction</dt>
+            <dd>A decline up to and including the buffer becomes an equal gain. Beyond it, that gain disappears and you lose the excess. A flat index earns zero.</dd>
+          </div>
+        )}
         {protection.kind === "floor" && (
           <div>
             <dt>Floor</dt>
@@ -67,11 +77,11 @@ export function ContextualTerms({ terms }: { terms: RilaProductTerms }) {
             </dd>
           </div>
         )}
-        {upside.kind === "cap" && (
+        {(upside.kind === "cap" || upside.kind === "dualDirection") && (
           <div>
             <dt>Cap</dt>
             <dd>
-              The most the index can contribute after participation is applied,
+              The most a positive index return can contribute after participation,
               over the entire term.
             </dd>
           </div>

@@ -1,4 +1,5 @@
 import {
+  dualDirection,
   dualPrecision,
   guard,
   performanceWithCap,
@@ -71,6 +72,23 @@ export const strategyConfigs: StrategyConfig[] = [
         : r >= -(i.buffer ?? 0.1)
           ? `${downText(r)} For Index Precision, negative years inside the ${pct(i.buffer ?? 0.1)} buffer credit 0%.`
           : `${downText(r)} Because the decline exceeded the ${pct(i.buffer ?? 0.1)} buffer, only the excess downside was applied.`
+  },
+  {
+    id: "dualDirection",
+    label: "Dual Direction",
+    category: "Dual Direction",
+    protectionType: "Buffer",
+    defaults: { buffer: 0.1, floor: -0.1, cap: 0.15, triggerRate: 0.08, participationRate: 1 },
+    requiredInputs: ["buffer", "cap", "participationRate"],
+    description: "Declines within the buffer become equal gains. Positive returns participate up to the cap.",
+    strongestWhen: "Modest declines within the buffer.",
+    tradeoff: "Just beyond the buffer, the gain disappears and the excess decline becomes a loss.",
+    formulaSummary: "Inside the buffer: absolute decline. Beyond it: return + buffer. Gains: participation up to the cap.",
+    calculate: dualDirection,
+    explainer: (r, i, credited) => r < -(i.buffer ?? 0.1)
+      ? `The decline exceeded the buffer. The excess produced a ${pct(-credited)} loss.`
+      : r < 0 ? `The decline stayed within the buffer and became a ${pct(credited)} gain.`
+      : `The return after participation and the upside cap is ${pct(credited)}.`
   },
   {
     id: "dualPrecision",

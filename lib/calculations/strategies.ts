@@ -24,6 +24,9 @@ export const precision = (r: number, { buffer = 0.1, triggerRate = 0.09 }: Strat
 export const dualPrecision = (r: number, { buffer = 0.1, triggerRate = 0.08 }: StrategyInputs) =>
   r >= -buffer ? triggerRate : r + buffer;
 
+export const dualDirection = (r: number, { buffer = 0.1, cap = 0.15, participationRate = 1 }: StrategyInputs) =>
+  r < -buffer ? r + buffer : r < 0 ? -r : Math.min(r * participationRate, cap);
+
 export const guard = (r: number, { cap = 0.12, floor = -0.1 }: StrategyInputs) =>
   r >= 0 ? Math.min(r, cap) : Math.max(r, floor);
 

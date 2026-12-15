@@ -1,6 +1,45 @@
 "use client";
 import { RilaProductTerms } from "@/types/product";
 import { NumberField } from "./NumberField";
+import type { UpsideRule } from "@/types/product";
+import { ChevronDown } from "lucide-react";
+
+export function StrategyChoice({ terms, onChange, quick = false }: {
+  terms: RilaProductTerms;
+  onChange: (terms: RilaProductTerms) => void;
+  quick?: boolean;
+}) {
+  const { upside, protection } = terms;
+  const dual = upside.kind === "trigger" && upside.condition === "withinBuffer";
+  const label = quick ? "Strategy" : "Upside rule";
+  function choose(value: string) {
+    const needsBuffer = value === "dualPrecision" || value === "dualDirection";
+    const participationRate = upside.kind === "trigger" ? 1 : upside.participationRate;
+    const cap = "cap" in upside ? upside.cap : 0.15;
+    const next: UpsideRule = value === "trigger" || value === "dualPrecision"
+      ? { kind: "trigger", condition: value === "dualPrecision" ? "withinBuffer" : "nonNegative",
+          rate: upside.kind === "trigger" ? upside.rate : 0.08 }
+      : value === "participation" ? { kind: "participation", participationRate }
+      : { kind: value === "dualDirection" ? "dualDirection" : "cap", cap, participationRate };
+    onChange({ ...terms, upside: next,
+      protection: needsBuffer && protection.kind !== "buffer" ? { kind: "buffer", rate: 0.1 } : protection });
+  }
+  return (
+    <label className={quick ? "rate-choice strategy-choice" : "select-field"}>
+      {!quick && label}
+      <select aria-label={label} value={dual ? "dualPrecision" : upside.kind}
+        onChange={event => choose(event.target.value)}>
+        <option value="cap">{quick ? "Capped growth" : "Cap + participation"}</option>
+        <option value="participation">{quick ? "Participation" : "Participation · no cap"}</option>
+        <option value="trigger">{quick ? "Fixed trigger" : "Fixed trigger credit"}</option>
+        <option value="dualPrecision">Dual Precision</option>
+        <option value="dualDirection">Dual Direction</option>
+      </select>
+      {quick && <ChevronDown size={15} aria-hidden="true" />}
+    </label>
+  );
+}
+
 export function AdvisorSettings({
   terms,
   onChange,
@@ -97,7 +136,9 @@ export function TermFields({
               upside:
                 upside.kind === "trigger" && e.target.value !== "buffer"
                   ? { ...upside, condition: "nonNegative" }
-                  : upside,
+                  : upside.kind === "dualDirection" && e.target.value !== "buffer"
+                    ? { ...upside, kind: "cap" }
+                    : upside,
             })
           }
         >
@@ -134,33 +175,8 @@ export function TermFields({
           max={100}
         />
       )}
-      <label className="select-field">
-        Upside rule
-        <select
-          aria-label="Upside rule"
-          value={upside.kind}
-          onChange={(e) =>
-            onChange({
-              ...terms,
-              upside:
-                e.target.value === "cap"
-                  ? { kind: "cap", cap: 0.15, participationRate: 1 }
-                  : e.target.value === "participation"
-                    ? { kind: "participation", participationRate: 1 }
-                    : {
-                        kind: "trigger",
-                        rate: 0.08,
-                        condition: "nonNegative",
-                      },
-            })
-          }
-        >
-          <option value="cap">Cap + participation</option>
-          <option value="participation">Participation · no cap</option>
-          <option value="trigger">Fixed trigger credit</option>
-        </select>
-      </label>
-      {upside.kind === "cap" && (
+      <StrategyChoice terms={terms} onChange={onChange} />
+      {(upside.kind === "cap" || upside.kind === "dualDirection") && (
         <NumberField
           label="Upside cap"
           value={upside.cap * 100}

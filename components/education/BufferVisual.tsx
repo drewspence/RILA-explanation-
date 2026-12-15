@@ -45,10 +45,10 @@ export function ReturnBreakdown({
         ...(o.rilaReturn > 0
           ? [
               {
-                label: "Trigger credit earned",
+                label: terms.upside.kind === "dualDirection" ? "Decline turned into gain" : "Trigger credit earned",
                 rate: o.rilaReturn,
                 amount: o.rilaDollarChange,
-                id: "trigger-credit",
+                id: terms.upside.kind === "dualDirection" ? "direction-credit" : "trigger-credit",
                 tone: "gain-key",
               },
             ]
