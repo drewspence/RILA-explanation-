@@ -23,6 +23,8 @@ import {
   Portfolio,
   type PortfolioAssumptions,
 } from "@/components/education/Portfolio";
+import { QuickTerms } from "@/components/education/QuickTerms";
+import { LockWalkthrough } from "@/components/education/LockWalkthrough";
 import { Scenario } from "@/components/education/Scenario";
 import { ScenarioTable } from "@/components/education/ScenarioTable";
 import { TermPresets } from "@/components/education/TermPresets";
@@ -41,6 +43,7 @@ import type { RenewalTerms } from "@/lib/calculations/creditingPaths";
 const views = [
   { id: "explore", name: "Explore" },
   { id: "compare", name: "Compare" },
+  { id: "lock", name: "Lock & get back in" },
   { id: "allocation", name: "Build an Allocation" },
   { id: "portfolio", name: "Portfolio" },
   { id: "timing", name: "Timing & liquidity" },
@@ -49,9 +52,9 @@ const views = [
 ] as const;
 type View = (typeof views)[number]["id"];
 const toolTitles = {
-  allocation: ["Build a one-year allocation", "Combine hypothetical strategies and see what each contributes to the same investment."],
-  cycle: ["Follow the money through a market cycle", "Edit the market path to see how an index and an annually renewing RILA compound."],
-  crediting: ["Compare crediting terms", "Compare when each strategy credits and what a mix could be worth at a shared maturity."],
+  allocation: "Strategy allocation",
+  cycle: "Market cycles",
+  crediting: "Crediting terms",
 } as const;
 
 const defaultComparison: [RilaProductTerms, RilaProductTerms] = [
@@ -287,11 +290,12 @@ export default function HomePage() {
   const title = guidance
     ? lesson.title
     : advanced
-      ? toolTitles[currentView as keyof typeof toolTitles][0]
+      ? toolTitles[currentView as keyof typeof toolTitles]
+      : currentView === "lock" ? "Lock & get back in"
       : currentView === "compare"
-      ? "Compare strategy trade-offs"
+      ? "Compare strategies"
       : currentView === "portfolio"
-        ? "Model a portfolio allocation"
+        ? "Portfolio mix"
         : currentView === "timing"
           ? "Crediting periods & liquidity"
           : terms.protection.kind === "floor"
@@ -299,21 +303,12 @@ export default function HomePage() {
             : terms.protection.kind === "indexProtection"
               ? "Explore index-linked crediting"
               : "How a RILA buffer works";
-  const description = guidance
-    ? lesson.objective
-    : advanced
-      ? toolTitles[currentView as keyof typeof toolTitles][1]
-      : currentView === "compare"
-      ? "Start with one index return. See how two sets of terms change the outcome."
-      : currentView === "portfolio"
-        ? "Move a share of a hypothetical portfolio into a RILA and see how it changes the result."
-        : currentView === "timing"
-          ? "Walk through a crediting period and see what changes if you need access to your money."
-          : "See how a registered index-linked annuity can soften losses and limit gains.";
+  const meeting = !guidance && !focus;
+  const showQuickTerms = meeting && currentView === "explore" && !settings;
 
   return (
     <main
-      className={`education-app ${focus ? "focus-app" : ""} ${guidance ? "guided-app" : ""} ${currentView === "explore" ? "explore-app" : currentView === "compare" ? "compare-app" : ""} ${advanced ? "tool-app" : ""}`}
+      className={`education-app ${meeting ? "meeting" : ""} ${focus ? "focus-app" : ""} ${guidance ? "guided-app" : ""} ${currentView === "explore" ? "explore-app" : currentView === "compare" ? "compare-app" : ""} ${advanced ? "tool-app" : ""}`}
       data-testid="app-root"
     >
       <a className="skip-link" href="#interactive-explanation">
@@ -334,8 +329,8 @@ export default function HomePage() {
         </button>
         {!guidance && !focus && (
           <nav className="tool-switch" aria-label="Education tools">
-            <button type="button" aria-current={!isMulti ? "true" : undefined} onClick={() => { if (isMulti) selectView("explore"); }}>Single-Year RILA</button>
-            <button type="button" aria-current={isMulti ? "true" : undefined} onClick={() => { if (!isMulti) selectView("cycle"); }}>Multi-Year RILA</button>
+            <button type="button" aria-current={!isMulti ? "true" : undefined} onClick={() => { if (isMulti) selectView("explore"); }} aria-label="Single-Year RILA">Single year</button>
+            <button type="button" aria-current={isMulti ? "true" : undefined} onClick={() => { if (!isMulti) selectView("cycle"); }} aria-label="Multi-Year RILA">Multi-year</button>
           </nav>
         )}
         {guidance && (
@@ -414,31 +409,31 @@ export default function HomePage() {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className="quiet-button"
-                aria-expanded={settings}
-                onClick={toggleAdvisor}
-              >
-                <Settings2 size={17} /> Advisor settings
-              </button>
+              {view !== "lock" && (
+                <button type="button" className="quiet-button" aria-label="Advisor settings"
+                  aria-expanded={settings} onClick={toggleAdvisor}>
+                  <Settings2 size={17} /> Settings
+                </button>
+              )}
               {(view === "explore" || view === "compare" || advanced) && (
                 <button
                   type="button"
                   className="secondary-button"
+                  aria-label="Chart focus"
                   ref={focusButton}
                   onClick={openFocus}
                 >
-                  <Maximize size={16} /> Chart focus
+                  <Maximize size={16} /> Focus
                 </button>
               )}
               <button
                 type="button"
                 className="primary-button"
+                aria-label="Presentation view"
                 ref={presentButton}
                 onClick={() => openLesson(0)}
               >
-                <Monitor size={17} /> Presentation view
+                <Monitor size={17} /> Present
               </button>
             </>
           )}
@@ -449,8 +444,8 @@ export default function HomePage() {
         <nav className="view-nav tool-view-nav" aria-label="Illustrations">
           {views.filter(({ id }) => (id === "cycle" || id === "crediting") === isMulti).map(({ id, name }) => (
             <button type="button" key={id} data-support={id === "portfolio" || id === "timing"}
-              aria-current={view === id ? "page" : undefined} onClick={() => selectView(id)}>
-              {name}
+              aria-current={view === id ? "page" : undefined} onClick={() => selectView(id)} aria-label={name}>
+              {id === "allocation" ? "Allocation" : id === "timing" ? "Timing" : name}
             </button>
           ))}
         </nav>
@@ -458,12 +453,10 @@ export default function HomePage() {
 
       <section className="intro" id="interactive-explanation">
         <div className="intro-topline">
-          {!focus && (
+          {guidance && (
             <div className="intro-tag">
               <span></span>
-              {guidance
-                ? `Lesson ${lessonIndex + 1} of ${lessons.length}`
-                : "RILA education"}
+              Lesson {lessonIndex + 1} of {lessons.length}
             </div>
           )}
           {guidance && (
@@ -483,7 +476,7 @@ export default function HomePage() {
         </div>
         <div className="intro-heading">
           <div>
-            <h1 ref={headingRef} tabIndex={-1}>
+            <h1 className={showQuickTerms ? "sr-only" : undefined} ref={headingRef} tabIndex={-1}>
               {focus
                 ? advanced
                   ? title
@@ -492,7 +485,7 @@ export default function HomePage() {
                   : "Explore the return"
                 : title}
             </h1>
-            {!focus && <p className="intro-description">{description}</p>}
+            {showQuickTerms && <QuickTerms terms={terms} onChange={changeTerms} />}
           </div>
           <div className="illustration-label">
             <span>Hypothetical illustration</span>
@@ -509,7 +502,7 @@ export default function HomePage() {
         </p>
       )}
 
-      {advisor && !advanced && (
+      {advisor && !advanced && currentView !== "lock" && (
         <section
           className="advisor-workspace"
           tabIndex={-1}
@@ -637,6 +630,7 @@ export default function HomePage() {
             advisor={advisor}
           />
         )}
+        {currentView === "lock" && <LockWalkthrough standalone />}
         {currentView === "timing" && (
           <Timing
             terms={terms}

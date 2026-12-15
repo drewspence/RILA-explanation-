@@ -17,6 +17,8 @@ test("buffer is visible immediately and scenarios explain both loss and upside",
   );
   await expect(page.getByTestId("live-credited-return")).toHaveText("-8%");
   await expect(page.getByTestId("live-ending-value")).toHaveText("$92,000");
+  await page.getByText("How it works", { exact: true }).click();
+  await expect(page.getByTestId("live-scenario-explanation")).toBeVisible();
   await expect(page.getByTestId("live-scenario-explanation")).toContainText(
     "an 8% loss",
   );
@@ -132,6 +134,7 @@ test("advisor settings switch actual rules and the table uses those terms", asyn
   await expect(page.getByTestId("live-scenario-explanation")).toContainText(
     "floor",
   );
+  await page.getByText("More market scenarios", { exact: true }).click();
   await page
     .getByRole("button", { name: "Show index -50% scenario", exact: true })
     .click();

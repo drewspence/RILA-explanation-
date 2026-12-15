@@ -10,7 +10,9 @@ import { creditingGuides, ReturnBars } from "./ReturnBars";
 export function ReturnComparisonChart({
   outcome,
   terms,
+  showAnnotation = true,
 }: {
+  showAnnotation?: boolean;
   outcome: EducationalOutcome;
   terms: RilaProductTerms;
 }) {
@@ -27,7 +29,7 @@ export function ReturnComparisonChart({
         : "Index loss offset";
   return (
     <ReturnBars
-      title="Index vs. RILA return"
+      title="Index vs. RILA"
       guides={creditingGuides(terms)}
       buffer={protection.kind === "buffer" ? protection.rate : undefined}
       fullRange={[marketDomain.min, marketDomain.max, fullCredit]}
@@ -49,7 +51,7 @@ export function ReturnComparisonChart({
         },
       ]}
       annotation={
-        outcome.absorbedRate > 0 && (
+        showAnnotation && outcome.absorbedRate > 0 && (
           <span className="chart-mitigation">
             <i className="absorbed-swatch" aria-hidden="true" />
             {mitigation}{" "}

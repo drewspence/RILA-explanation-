@@ -6,17 +6,17 @@ const steps = [
   {
     label: "Start",
     title: "Start at 100.",
-    copy: "A 10% buffer absorbs a drop from 100 to 90. A 15% cap limits gains to the rise from 100 to 115. Both apply at term end.",
+    copy: "At term end, the buffer covers the first 10% down. The cap limits gains to 15%.",
   },
   {
     label: "Lock",
-    title: "Pause while the index is at 110.",
-    copy: "You lock the strategy’s value. While locked, you sit out further gains and losses. The lock itself doesn’t move the cap or buffer.",
+    title: "Lock at 110.",
+    copy: "The index rises to 110. Locking the strategy’s value pauses both gains and losses.",
   },
   {
     label: "Get back in",
     title: "Both lines move up.",
-    copy: "You start a new term while the index is at 110. With the same percentages, the buffer now reaches down to 99 and the cap moves up to 126.5.",
+    copy: "The new term starts at 110. The buffer reaches 10% below 110. The cap sits 15% above it.",
   },
 ];
 
@@ -27,14 +27,11 @@ const boundaries = [
   { name: "10% buffer", start: 90, reset: 99 },
 ];
 
-export function LockWalkthrough() {
+export function LockWalkthrough({ standalone = false }: { standalone?: boolean }) {
   const [step, setStep] = useState(0);
   const reset = step === 2;
-  return (
-    <details className="reading-details lock-demo" onToggle={(event) => {
-      if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "start" });
-    }}>
-      <summary>Lock &amp; get back in <span>See how the cap and buffer can move up</span></summary>
+  const walkthrough = (
+    <>
       <div className="lock-layout">
         <div className="lock-figure">
           <p>Hypothetical index levels · 100% participation</p>
@@ -69,11 +66,20 @@ export function LockWalkthrough() {
           <div aria-live="polite">
             <h2>{steps[step].title}</h2>
             <p>{steps[step].copy}</p>
-            <p className="lock-example">{reset ? "Same percentages. Higher starting point. Losses beyond the new buffer are still possible." : step === 1 ? "Get back in to set a new starting point." : "What if the index rises to 110? Select Lock."}</p>
+            {reset && <p className="lock-example">You bear losses beyond the new buffer.</p>}
           </div>
         </div>
       </div>
-      <p>Optional feature. This example assumes immediate re-entry on the same terms. Actual terms and timing can change. The buffer applies only at term end. A lock can also lock in a loss.</p>
+      <p>Assumes immediate re-entry on the same terms. Availability and terms vary. Locking can secure a loss.</p>
+    </>
+  );
+  if (standalone) return <section className="feature-panel lock-demo lock-page">{walkthrough}</section>;
+  return (
+    <details className="reading-details lock-demo" onToggle={(event) => {
+      if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "start" });
+    }}>
+      <summary>Lock &amp; get back in</summary>
+      {walkthrough}
     </details>
   );
 }

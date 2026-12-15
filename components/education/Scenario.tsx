@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { outcomeAccessibleSummary } from "@/lib/calculations/education";
 import type { EducationalOutcome, RilaProductTerms } from "@/types/product";
-import { BufferVisual } from "./BufferVisual";
+import { ReturnComparisonChart } from "@/components/charts/ReturnComparisonChart";
 import { MarketControl } from "./MarketControl";
 import { OutcomeComparison } from "./OutcomeComparison";
-import { ContextualTerms, TermsSummary } from "./TermsSummary";
+import { ContextualTerms } from "./TermsSummary";
 import { TermReturns } from "./TermReturns";
 
 export function Scenario({
@@ -46,7 +46,9 @@ export function Scenario({
           compact={Boolean(takeaway)}
           presentationPresets={focus}
         />
-        <BufferVisual outcome={outcome} terms={terms} focus={focus} />
+        <div className="buffer-visual" data-testid="payoff-chart">
+          <ReturnComparisonChart outcome={outcome} terms={terms} showAnnotation={focus} />
+        </div>
       </div>
       <aside className="scenario-outcomes">
         <OutcomeComparison
@@ -54,11 +56,10 @@ export function Scenario({
           outcome={outcome}
           investment={investment}
           takeaway={takeaway}
-          terms={takeaway || focus ? terms : undefined}
+          terms={terms}
         />
-        {!focus && (
+        {!focus && (takeaway || terms.source === "contract" || terms.creditingPeriodMonths !== 12) && (
           <div className="outcome-notes">
-            {!takeaway && <TermsSummary terms={terms} />}
             {terms.source === "contract" && (
               <details className="reading-details">
                 <summary>Advisor-entered carrier terms and source</summary>
@@ -81,7 +82,7 @@ export function Scenario({
                 </p>
               </details>
             )}
-            <ContextualTerms terms={terms} />
+            {takeaway && <ContextualTerms terms={terms} />}
             <TermReturns
               months={terms.creditingPeriodMonths}
               index={outcome.indexReturn}

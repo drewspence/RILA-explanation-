@@ -5,7 +5,7 @@ import { NumberField } from "./NumberField";
 import { marketDomain } from "@/lib/calculations/decisionSupport";
 import { pct } from "@/lib/formatters";
 
-const scenarios = [0.25, 0.1, 0, -0.05, -0.1, -0.2, -0.35];
+const scenarios = [-0.35, -0.2, -0.1, -0.05, 0, 0.1, 0.25];
 const normalLimit = 0.5;
 
 export function MarketControl({
@@ -34,8 +34,8 @@ export function MarketControl({
     <section className="market-control" aria-label="Choose an index return">
       <div className="market-adjustment">
         <div className="market-track">
-          <label htmlFor={sliderId} className="eyebrow">
-            Move the market
+          <label htmlFor={sliderId} className="sr-only">
+            Index return
           </label>
           <input
             id={sliderId}
@@ -94,13 +94,7 @@ export function MarketControl({
           >
             Restore ±50% slider
           </button>
-        ) : (
-          !extended && (
-            <span className="market-input-hint">
-              Type up to ±{pct(marketDomain.max)}
-            </span>
-          )
-        )}
+        ) : null}
       </div>
     </section>
   );

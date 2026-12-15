@@ -19,25 +19,25 @@ const stages = [
     label: "Start of term",
     icon: Flag,
     title: "The terms are set for this period.",
-    copy: "The starting index level is recorded. A crediting period is the span of time over which the contract measures index performance under the selected rules.",
+    copy: "Your starting index level sets the reference point for this term.",
   },
   {
     label: "During the term",
     icon: CircleHelp,
     title: "An early exit uses different rules.",
-    copy: "The index can move every day. The insurer calculates any interim contract value using the contract’s own method, which may reflect factors beyond the index move. An early withdrawal can receive less than the end-of-term illustration, even when the observed index decline is within the buffer.",
+    copy: "The insurer sets the interim value. You could lose money even if the index decline is within the buffer.",
   },
   {
     label: "End of term",
     icon: CalendarDays,
     title: "The selected period closes.",
-    copy: "The contract compares the index’s ending level with its starting level. The relevant buffer or floor, participation, cap or trigger determines the illustrated credit for the whole period.",
+    copy: "The strategy applies its rules to the index change over the full term.",
   },
   {
     label: "At renewal",
     icon: RotateCcw,
     title: "A new term can have different rules.",
-    copy: "The insurer may change the available strategies, caps, participation rates or other terms for the next period, subject to the contract. The starting index level is reset for a new point-to-point period.",
+    copy: "A new term starts with a new index level. Caps, buffers and participation rates can change.",
   },
 ];
 

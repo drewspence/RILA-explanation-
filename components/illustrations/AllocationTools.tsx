@@ -166,7 +166,7 @@ function MaturityTimeline({ allocations, horizon }: { allocations: SliceResult[]
   return (
     <div className="tool-section">
       <h2>When each strategy credits</h2>
-      <p className="tool-muted">Each dot marks a completed crediting period. An open term has no illustrated interim contract value.</p>
+      <p className="tool-muted">Dots mark term ends. Open terms have no interim estimate.</p>
       <ScrollableTable className="maturity-scroll" label="Crediting schedule by year">
         <table className="maturity-table">
           <thead><tr><th scope="col">Strategy</th>{years.map((year) => <th scope="col" key={year}>Year {year}</th>)}</tr></thead>
@@ -216,14 +216,14 @@ export function CreditingTermComparison({ state, slices, onMarketChange, onSlice
     <section className="feature-panel advanced-tool maturity-tool" aria-label="Crediting term comparison">
       <div className="tool-section term-standalone">
         <div>
-          <h2>Same investment, different crediting schedules</h2>
-          <p className="tool-muted">Each starts with {balanceDollars(state.investment)}. Annual rules reset each year. Multi-year rules apply once at maturity to the cumulative index return.</p>
+          <h2>Same starting amount</h2>
+          <p className="tool-muted">{balanceDollars(state.investment)} per example over {termLength(state.horizon * 12)}.</p>
         </div>
         <div className="term-cards">
           <article>
             <span>{reference.index.label} price-return reference</span>
             <strong data-testid="term-index-ending">{balanceDollars(indexValues[indexValues.length - 1])}</strong>
-            <small>Underlying index only</small>
+
           </article>
           {standalone.map((slice) => {
             const result = modelCreditingPath(rates(slice.terms.index.id), state.investment, slice.terms, slice.renewals);

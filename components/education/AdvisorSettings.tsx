@@ -19,10 +19,6 @@ export function AdvisorSettings({
       id="advisor-settings"
       aria-label="Advisor settings"
     >
-      <div className="settings-heading">
-        <h2>Set the hypothetical terms</h2>
-        <p>Select the rules that apply over the full crediting period.</p>
-      </div>
       <div className="settings-grid">
         <NumberField
           label="Starting investment"

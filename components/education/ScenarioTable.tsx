@@ -15,12 +15,8 @@ export function ScenarioTable({
   onSelect: (r: number) => void;
 }) {
   return (
-    <section className="scenario-section">
-      <p className="eyebrow">Stress test</p>
-      <h2>What happens if…</h2>
-      <p className="section-description">
-        Try a bigger decline. Select a row to see it above.
-      </p>
+    <details className="reading-details stress-test">
+      <summary>More market scenarios</summary>
       <div className="scenario-table-wrap">
         <table className="scenario-table">
           <caption className="sr-only">
@@ -68,6 +64,6 @@ export function ScenarioTable({
           </tbody>
         </table>
       </div>
-    </section>
+    </details>
   );
 }

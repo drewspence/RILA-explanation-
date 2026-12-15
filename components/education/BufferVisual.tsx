@@ -6,14 +6,12 @@ function hasVisibleAdjustment(rate: number, amount: number) {
   return rate > 0 && (pct(rate) !== "0%" || currency(amount, true) !== "$0");
 }
 
-export function BufferVisual({
+export function ReturnBreakdown({
   outcome: o,
   terms,
-  focus = false,
 }: {
   outcome: EducationalOutcome;
   terms: RilaProductTerms;
-  focus?: boolean;
 }) {
   const down = o.indexReturn < 0;
   const participation = o.participationAdjustmentRate;
@@ -95,33 +93,29 @@ export function BufferVisual({
       ];
 
   return (
-    <section
-      className="buffer-visual"
-      data-testid="payoff-chart"
-      aria-label="Visual return breakdown"
-    >
-      <ReturnComparisonChart outcome={o} terms={terms} />
-      {!focus && (
-        <>
-          <div className="breakdown-grid">
-            {rows.map(({ label, rate, amount, id, tone }) => (
-              <div className={`breakdown ${tone}`} key={id}>
-                <span className="key-label">{label}</span>
-                <strong data-testid={`${id}-rate`}>{pct(rate)}</strong>
-                <span data-testid={`${id}-dollars`}>
-                  {currency(amount, true)}
-                </span>
-              </div>
-            ))}
-          </div>
-          <p
-            className="live-explanation"
-            data-testid="live-scenario-explanation"
-          >
-            {o.explanation}
-          </p>
-        </>
-      )}
+    <div className="breakdown-grid">
+      {rows.map(({ label, rate, amount, id, tone }) => (
+        <div className={`breakdown ${tone}`} key={id}>
+          <span className="key-label">{label}</span>
+          <strong data-testid={`${id}-rate`}>{pct(rate)}</strong>
+          <span data-testid={`${id}-dollars`}>
+            {currency(amount, true)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function BufferVisual({ outcome, terms }: {
+  outcome: EducationalOutcome;
+  terms: RilaProductTerms;
+}) {
+  return (
+    <section className="buffer-visual" data-testid="payoff-chart" aria-label="Visual return breakdown">
+      <ReturnComparisonChart outcome={outcome} terms={terms} />
+      <ReturnBreakdown outcome={outcome} terms={terms} />
+      <p className="live-explanation">{outcome.explanation}</p>
     </section>
   );
 }

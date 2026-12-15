@@ -1,6 +1,7 @@
 import { EducationalOutcome, RilaProductTerms } from "@/types/product";
 import { currency, signedPct } from "@/lib/formatters";
-import { TermsSummary } from "./TermsSummary";
+import { ReturnBreakdown } from "./BufferVisual";
+import { ContextualTerms, TermsSummary } from "./TermsSummary";
 export function OutcomeComparison({
   outcome: o,
   investment,
@@ -11,7 +12,7 @@ export function OutcomeComparison({
   outcome: EducationalOutcome;
   investment: number;
   takeaway?: string;
-  terms?: RilaProductTerms;
+  terms: RilaProductTerms;
   focus?: boolean;
 }) {
   return (
@@ -21,11 +22,11 @@ export function OutcomeComparison({
     >
       <div className="comparison-heading">
         <h2>
-          {focus ? "What shaped the outcome" : "Your end-of-term outcome"}
+          {focus ? "How it works" : "At term end"}
         </h2>
         <span>{currency(investment, true)} invested</span>
       </div>
-      {terms && <TermsSummary terms={terms} />}
+      {(takeaway || focus) && <TermsSummary terms={terms} />}
       {focus ? (
         <div className="focus-explanation">
           <p>{o.explanation}</p>
@@ -38,9 +39,7 @@ export function OutcomeComparison({
             </p>
           )}
           <p>
-            Buffers and floors apply to end-of-term credits. Interim values can
-            differ, and early withdrawals may incur surrender charges.
-            Guarantees depend on the issuer’s claims-paying ability.
+            Early withdrawals can reduce your value and incur charges.
           </p>
         </div>
       ) : (
@@ -50,14 +49,12 @@ export function OutcomeComparison({
               label: "RILA strategy",
               rate: o.rilaReturn,
               ending: o.rilaEndingValue,
-              change: o.rilaDollarChange,
               kind: "rila",
             },
             {
               label: "Index reference",
               rate: o.indexReturn,
               ending: o.indexEndingValue,
-              change: o.indexDollarChange,
               kind: "index",
             },
           ].map((item) => (
@@ -75,7 +72,7 @@ export function OutcomeComparison({
                   {signedPct(item.rate)}
                 </strong>
               </div>
-              <span className="ending-label">Ending value</span>
+
               <p
                 className={`ending-value ${currency(item.ending, true).length > 10 ? "compact" : ""}`}
                 data-testid={
@@ -86,28 +83,29 @@ export function OutcomeComparison({
               >
                 {currency(item.ending, true)}
               </p>
-              <div className="dollar-change">
-                <span>
-                  {item.change < 0
-                    ? "Loss"
-                    : item.change > 0
-                      ? "Gain"
-                      : "Change"}
-                </span>
-                <strong>{currency(Math.abs(item.change), true)}</strong>
-              </div>
             </article>
           ))}
         </div>
       )}
+      {!focus && !takeaway && (
+        <>
+          <ReturnBreakdown outcome={o} terms={terms} />
+          <details className="calculation-details">
+            <summary>How it works</summary>
+            <p className="live-explanation" data-testid="live-scenario-explanation">
+              {o.explanation}
+            </p>
+            <ContextualTerms terms={terms} />
+          </details>
+        </>
+      )}
       {takeaway && (
         <p className="lesson-takeaway">
-          <strong>Takeaway</strong> {takeaway}
+          {takeaway}
         </p>
       )}
       <p className="comparison-note">
-        Hypothetical price returns exclude dividends. Both outcomes exclude
-        fees, taxes and withdrawals. Values are rounded to whole dollars.
+        Excludes dividends, fees, taxes and withdrawals. Early values may differ.
       </p>
     </section>
   );

@@ -294,3 +294,24 @@ test("focused return chart preserves scale and separates labels from mitigated l
   await expect(slider).toBeFocused();
   await expectNoHorizontalOverflow(page);
 });
+
+test("meeting controls update the illustration and carry through to settings", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Quick change buffer" }).selectOption({ label: "20%" });
+  await expect(page.getByTestId("live-ending-value")).toHaveText("$100,000");
+  await expect(page.getByTestId("absorbed-dollars")).toHaveText("$18,000");
+  await page.getByRole("button", { name: "+25%", exact: true }).click();
+  await page.getByRole("combobox", { name: "Quick change cap" }).selectOption({ label: "8%" });
+  await expect(page.getByTestId("live-ending-value")).toHaveText("$108,000");
+  await page.getByRole("combobox", { name: "Quick change participation" }).selectOption({ label: "50%" });
+  await expect(page.getByTestId("cap-reduction-dollars")).toHaveText("$4,500");
+  await page.getByRole("button", { name: "Advisor settings" }).click();
+  await expect(page.getByLabel("Participation rate", { exact: true })).toHaveValue("50");
+  await page.getByRole("button", { name: "Advisor settings" }).click();
+  await page.getByRole("button", { name: "Lock & get back in" }).click();
+  await page.getByRole("button", { name: "3. Get back in" }).click();
+  await expect(page.getByText("Both lines move up.")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await page.getByRole("button", { name: "Explore", exact: true }).click();
+  await expect(page.getByTestId("live-ending-value")).toHaveText("$108,000");
+});

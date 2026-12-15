@@ -106,7 +106,7 @@ export function Portfolio({
             <strong>
               {currency(result.lossMitigated, true)} of index losses mitigated.
             </strong>{" "}
-            The RILA rules apply only to its share of the portfolio.
+
             {result.rila.return > 0
               ? " The separate trigger credit also contributes to the total difference."
               : ""}
@@ -116,8 +116,7 @@ export function Portfolio({
             <strong>
               {currency(result.upsideForgone, true)} of index gains forgone.
             </strong>{" "}
-            The index share follows the full price return. The RILA share
-            follows its own crediting rules.
+
           </>
         ) : (
           <>
@@ -161,8 +160,7 @@ export function Portfolio({
           })}
         </div>
         <p>
-          Bars show how many percentage points each allocation added or
-          subtracted. They share the same scale, with zero at the center.
+          Contribution in percentage points.
         </p>
       </div>
       <details className="reading-details payoff-details">
@@ -230,11 +228,7 @@ export function Portfolio({
           label="Combined portfolio"
         />
         <p>
-          This illustrates one crediting period and two starting allocations.
-          Index price returns exclude dividends. Both sides exclude investment
-          costs, contract fees, taxes and withdrawals. Dollar figures are
-          rounded to whole dollars. An index is a reference. These weights
-          illustrate a trade-off and carry no allocation recommendation.
+          One term. Excludes dividends, fees, taxes and withdrawals. Allocations are illustrative.
         </p>
       </div>
     </section>

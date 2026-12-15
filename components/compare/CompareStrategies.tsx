@@ -68,10 +68,10 @@ export function CompareStrategies({
     b.protection.kind === "buffer"
       ? "The decline fits within both buffers."
       : market === 0 && first.rilaReturn === 0
-        ? "The index finished flat and neither strategy credits a gain at that level."
+        ? "Both credit zero on a flat index."
         : market > 0 && first.rilaReturn === market
-          ? "Both strategies credit the full index gain at this level."
-          : "At this index return, both sets of crediting rules lead to the same result. Move the slider to see where the payoffs diverge.";
+          ? "Both credit the full gain."
+          : "Both sets of terms give the same result at this index level.";
   const forgone = results.map(
     (result) =>
       investment *
@@ -88,11 +88,7 @@ export function CompareStrategies({
   const disclosures = (
     <div className="feature-footnote">
       <p>
-        Hypothetical index price returns exclude dividends. All results
-        exclude fees, expenses, taxes and withdrawals. Dollar figures are
-        rounded to whole dollars. End-of-term values can differ from interim
-        or withdrawal values. Early withdrawals may incur surrender charges.
-        Guarantees depend on the issuer’s claims-paying ability.
+        End-of-term values exclude dividends, fees, taxes and withdrawals. Early withdrawals may incur charges.
       </p>
       {!focus && <ContextualTerms terms={a} />}
       <TermReturns
@@ -117,11 +113,10 @@ export function CompareStrategies({
       ) : (
         <>
           <strong>
-            Strategy {difference > 0 ? "A" : "B"} credits{" "}
-            {pct(Math.abs(difference)).replace("%", "")} percentage points
-            more here.
+            Strategy {difference > 0 ? "A" : "B"} leads by{" "}
+            {pct(Math.abs(difference)).replace("%", "")} percentage points.
           </strong>{" "}
-          That’s {currency(delta, true)} in ending value on this illustration.
+          {currency(delta, true)} difference.
         </>
       )}
     </p>
@@ -130,7 +125,7 @@ export function CompareStrategies({
   const chart = (
     <div className="strategy-chart">
       <ReturnBars
-        title="Three ways to finish the term"
+        title={focus ? "End-of-term returns" : `${currency(investment, true)} · ${termLength(a.creditingPeriodMonths)}${a.creditingPeriodMonths === 12 ? "" : " cumulative"}`}
         fullRange={fullRange}
         guides={[...creditingGuides(a, "A"), ...creditingGuides(b, "B")]}
         series={[
@@ -140,7 +135,6 @@ export function CompareStrategies({
             rate: market,
             ending: first.indexEndingValue,
             tone: "index-bar",
-            detail: "Unbuffered price return",
           },
           ...results.map((result, i) => ({
             id: i === 0 ? "strategy-a" : "strategy-b",
@@ -152,17 +146,6 @@ export function CompareStrategies({
             detail: (
               <>
                 {protectionLabel(terms[i])} · {upsideLabel(terms[i])}
-                {market !== 0 && (
-                  <span className="strategy-tradeoff">
-                    {currency(
-                      market < 0 ? result.absorbedDollars : forgone[i],
-                      true,
-                    )}
-                    {market < 0
-                      ? " of index loss mitigated"
-                      : " of index gains forgone"}
-                  </span>
-                )}
               </>
             ),
           })),
@@ -176,7 +159,6 @@ export function CompareStrategies({
       className="feature-panel compare-panel"
       aria-label="Strategy comparison"
     >
-      {!focus && assumptions}
       <div className="comparison-visual">
         <div>
           <MarketControl
@@ -279,16 +261,12 @@ export function CompareStrategies({
                 key={name}
                 className={i === 0 ? "strategy-a" : "strategy-b"}
               >
-                <h2>{name}</h2>
-                <p className="strategy-terms">
-                  {protectionLabel(term)} · {upsideLabel(term)}
-                </p>
-                <p>{results[i].explanation}</p>
                 <details
                   className="reading-details"
                   open={advisor || undefined}
                 >
                   <summary>About {name.toLowerCase()} &amp; terms</summary>
+                  <p>{results[i].explanation}</p>
                   {config && (
                     <dl className="definition-list">
                       <div>
