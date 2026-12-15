@@ -26,7 +26,9 @@ export function termsFromStrategy(
       : config.requiredInputs.includes("floor")
         ? { kind: "floor", rate: i.floor }
         : { kind: "indexProtection" };
-  const upside: RilaProductTerms["upside"] = config.requiredInputs.includes(
+  const upside: RilaProductTerms["upside"] = config.id === "dualDirection"
+    ? { kind: "dualDirection", cap: i.cap, participationRate: i.participationRate }
+    : config.requiredInputs.includes(
     "triggerRate",
   )
     ? {

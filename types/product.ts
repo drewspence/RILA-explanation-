@@ -4,6 +4,7 @@ export type ProtectionRule =
   | { kind: "floor"; rate: number }
   | { kind: "indexProtection" };
 export type UpsideRule =
+  | { kind: "dualDirection"; cap: number; participationRate: number }
   | { kind: "cap"; cap: number; participationRate: number }
   | { kind: "participation"; participationRate: number }
   | {

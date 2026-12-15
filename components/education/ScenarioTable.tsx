@@ -15,12 +15,8 @@ export function ScenarioTable({
   onSelect: (r: number) => void;
 }) {
   return (
-    <section className="scenario-section">
-      <p className="eyebrow">Stress test</p>
-      <h2>What happens if…</h2>
-      <p className="section-description">
-        Try a bigger decline. Select a row to see it above.
-      </p>
+    <details className="reading-details stress-test">
+      <summary>More market scenarios</summary>
       <div className="scenario-table-wrap">
         <table className="scenario-table">
           <caption className="sr-only">
@@ -50,7 +46,10 @@ export function ScenarioTable({
                       aria-label={`Show index ${pct(r)} scenario`}
                     >
                       {r > 0 ? "+" : ""}
-                      {pct(r)} <span aria-hidden="true">↗</span>
+                      {pct(r)}{" "}
+                      <span aria-hidden="true">
+                        {r < 0 ? "↘" : r > 0 ? "↗" : "→"}
+                      </span>
                     </button>
                   </th>
                   <td className={o.rilaReturn < 0 ? "loss-text" : ""}>
@@ -65,6 +64,6 @@ export function ScenarioTable({
           </tbody>
         </table>
       </div>
-    </section>
+    </details>
   );
 }

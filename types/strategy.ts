@@ -3,6 +3,7 @@ export type StrategyId =
   | "performanceParticipation"
   | "precision"
   | "dualPrecision"
+  | "dualDirection"
   | "guard"
   | "protectionTrigger"
   | "protectionCap";

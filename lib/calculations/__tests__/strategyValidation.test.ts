@@ -44,6 +44,18 @@ const scenarios: Record<StrategyId, ValidationScenario> = {
       { marketReturn: 0.2, expected: 0.09 }
     ]
   },
+  dualDirection: {
+    defaults: strategyById.dualDirection.defaults,
+    points: [
+      { marketReturn: -1, expected: -0.9 },
+      { marketReturn: -0.1001, expected: -0.0001 },
+      { marketReturn: -0.1, expected: 0.1 },
+      { marketReturn: -0.05, expected: 0.05 },
+      { marketReturn: 0, expected: 0 },
+      { marketReturn: 0.08, expected: 0.08 },
+      { marketReturn: 0.3, expected: 0.15 }
+    ]
+  },
   dualPrecision: {
     defaults: { buffer: 0.1, cap: 0.12, floor: -0.1, triggerRate: 0.08, participationRate: 1 },
     points: [
@@ -94,6 +106,15 @@ describe("strategy payoff validation matrix", () => {
         expect(value).toBeCloseTo(expected[index], 10);
       });
 
+      if (strategyId === "dualDirection") {
+        // From the buffer boundary to zero, the reflected gain shrinks.
+        const inside = actual.filter((_, i) => {
+          const r = scenario.points[i].marketReturn;
+          return r >= -scenario.defaults.buffer && r <= 0;
+        });
+        expect(inside).toEqual([0.1, 0.05, 0]);
+        return;
+      }
       const monotonic = actual.every((value, index) => index === 0 || value >= actual[index - 1]);
       expect(monotonic).toBe(true);
     });
