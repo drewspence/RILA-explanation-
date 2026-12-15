@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./edition.css";
 import { ReactNode } from "react";
 
 export const metadata = {

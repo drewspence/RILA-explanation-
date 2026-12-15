@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ChartNoAxesColumn, Columns2, LockKeyhole, ChartPie, Wallet, Clock3, ChartSpline, CalendarRange,
   ArrowRight,
   Maximize,
   Minimize,
@@ -41,14 +42,14 @@ import { annualExample, mixedAllocationExample } from "@/lib/scenarioPresets/mar
 import type { RenewalTerms } from "@/lib/calculations/creditingPaths";
 
 const views = [
-  { id: "explore", name: "Explore" },
-  { id: "compare", name: "Compare" },
-  { id: "lock", name: "Lock & get back in" },
-  { id: "allocation", name: "Build an Allocation" },
-  { id: "portfolio", name: "Portfolio" },
-  { id: "timing", name: "Timing & liquidity" },
-  { id: "cycle", name: "Market Cycle Simulator" },
-  { id: "crediting", name: "Crediting Term Comparison" },
+  { id: "explore", icon: ChartNoAxesColumn, short: "Explore", name: "Explore" },
+  { id: "compare", icon: Columns2, short: "Compare", name: "Compare" },
+  { id: "lock", icon: LockKeyhole, short: "Lock & get back in", name: "Lock & get back in" },
+  { id: "allocation", icon: ChartPie, short: "Allocation", name: "Build an Allocation" },
+  { id: "portfolio", icon: Wallet, short: "Portfolio", name: "Portfolio" },
+  { id: "timing", icon: Clock3, short: "Timing & liquidity", name: "Timing & liquidity" },
+  { id: "cycle", icon: ChartSpline, short: "Market cycles", name: "Market Cycle Simulator" },
+  { id: "crediting", icon: CalendarRange, short: "Term comparison", name: "Crediting Term Comparison" },
 ] as const;
 type View = (typeof views)[number]["id"];
 const toolTitles = {
@@ -314,25 +315,45 @@ export default function HomePage() {
       <a className="skip-link" href="#interactive-explanation">
         Skip to interactive explanation
       </a>
-      <header className="app-header">
-        <button
-          type="button"
-          className="app-brand"
-          aria-label="RILA Education home"
+      <div className="navigation">
+        <button type="button" className="app-brand" aria-label="RILA Education home"
           onClick={() => {
             if (guidance) exitGuide();
             if (focus) exitImmersive("focus");
             selectView("explore");
-          }}
-        >
-          <span>RILA Education</span>
+          }}>
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            {Array.from({ length: 9 }, (_, i) => (
+              <path key={i} d={`M3 ${37 - i * 4} Q${35 - i * 4} ${35 - i * 4} ${37 - i * 4} 3`} stroke="currentColor" strokeWidth="1.35" />
+            ))}
+          </svg>
+          <span>RILA <small>Education</small></span>
         </button>
-        {!guidance && !focus && (
-          <nav className="tool-switch" aria-label="Education tools">
-            <button type="button" aria-current={!isMulti ? "true" : undefined} onClick={() => { if (isMulti) selectView("explore"); }} aria-label="Single-Year RILA">Single year</button>
-            <button type="button" aria-current={isMulti ? "true" : undefined} onClick={() => { if (!isMulti) selectView("cycle"); }} aria-label="Multi-Year RILA">Multi-year</button>
+        {meeting && (
+          <nav className="chapters" aria-label="Education tools">
+            {[false, true].map((multi) => (
+              <div className="chapter" key={String(multi)} data-active={multi === isMulti}>
+                <button className="chapter-title" type="button" aria-current={multi === isMulti || undefined}
+                  aria-label={multi ? "Multi-Year RILA" : "Single-Year RILA"}
+                  onClick={() => { if (multi !== isMulti) selectView(multi ? "cycle" : "explore"); }}>
+                  {multi ? "Multi-year" : "Single-year"}
+                </button>
+                <div className="chapter-links">
+                  {views.filter(({ id }) => (id === "cycle" || id === "crediting") === multi)
+                    .map(({ id, name, icon: Icon, short }) => (
+                      <button type="button" key={id} aria-label={name}
+                        aria-current={view === id ? "page" : undefined} onClick={() => selectView(id)}>
+                        <Icon size={18} strokeWidth={1.55} aria-hidden="true" />{short}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            ))}
           </nav>
         )}
+      </div>
+      <header className="app-header">
+        {meeting && <h1 id="interactive-explanation" tabIndex={-1}>{title}</h1>}
         {guidance && (
           <nav className="lesson-nav" aria-label="Presentation lessons">
             <button
@@ -440,18 +461,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      {!guidance && !focus && (
-        <nav className="view-nav tool-view-nav" aria-label="Illustrations">
-          {views.filter(({ id }) => (id === "cycle" || id === "crediting") === isMulti).map(({ id, name }) => (
-            <button type="button" key={id} data-support={id === "portfolio" || id === "timing"}
-              aria-current={view === id ? "page" : undefined} onClick={() => selectView(id)} aria-label={name}>
-              {id === "allocation" ? "Allocation" : id === "timing" ? "Timing" : name}
-            </button>
-          ))}
-        </nav>
-      )}
-
-      <section className="intro" id="interactive-explanation">
+      <section className="intro" id={meeting ? undefined : "interactive-explanation"}>
         <div className="intro-topline">
           {guidance && (
             <div className="intro-tag">
@@ -476,7 +486,7 @@ export default function HomePage() {
         </div>
         <div className="intro-heading">
           <div>
-            <h1 className={showQuickTerms ? "sr-only" : undefined} ref={headingRef} tabIndex={-1}>
+            {!meeting && <h1 ref={headingRef} tabIndex={-1}>
               {focus
                 ? advanced
                   ? title
@@ -484,7 +494,7 @@ export default function HomePage() {
                   ? "Compare strategy outcomes"
                   : "Explore the return"
                 : title}
-            </h1>
+            </h1>}
             {showQuickTerms && <QuickTerms terms={terms} onChange={changeTerms} />}
           </div>
           <div className="illustration-label">

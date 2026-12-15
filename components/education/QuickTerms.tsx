@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { pct } from "@/lib/formatters";
 import type { RilaProductTerms } from "@/types/product";
 import { termLength } from "./TermsSummary";
@@ -16,6 +17,7 @@ function RateChoice({ label, rate, choices, onChange }: {
         onChange={(event) => onChange(Number(event.target.value))}>
         {values.map(value => <option key={value} value={value}>{pct(value)}</option>)}
       </select>
+      <ChevronDown size={15} aria-hidden="true" />
     </label>
   );
 }
